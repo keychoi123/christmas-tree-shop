@@ -207,67 +207,87 @@
     </div>
   </div>
 
-  <!-- 彈窗 3：購物車與順豐下單結帳 -->
+
+  <!-- 彈窗 3：購物車與兩步式順豐結帳 -->
   <div id="cartModal" class="modal hidden">
     <div class="modal-backdrop" onclick="closeCart()"></div>
     <div class="modal-content cart-modal">
       <button class="close-btn" onclick="closeCart()">×</button>
-      <h2>🛒 你的認領清單</h2>
-      <div id="cartItemsList" class="cart-items"></div>
-      <div class="cart-total">總金額：<strong>HK$ <span id="cartTotal">0</span></strong></div>
 
-      <form id="checkoutForm" onsubmit="submitOrder(event)" class="checkout-form">
-        <h3>收件與順豐速遞資料</h3>
-        <div class="form-row">
-          <div class="form-group">
-            <label>收件人姓名 *</label>
-            <input type="text" id="custName" required placeholder="請輸入姓名">
+      <!-- 結帳步驟 1：確認清單與填寫收件資料 -->
+      <div id="checkoutStep1">
+        <h2>🛒 步驟 1/2：確認認領清單</h2>
+        <div id="cartItemsList" class="cart-items"></div>
+        <div class="cart-total">總金額：<strong>HK$ <span id="cartTotal">0</span></strong></div>
+
+        <form id="checkoutForm" onsubmit="submitOrderStep1(event)" class="checkout-form">
+          <h3>收件與順豐速遞資料</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label>收件人姓名 *</label>
+              <input type="text" id="custName" required placeholder="請輸入姓名">
+            </div>
+            <div class="form-group">
+              <label>聯絡電話 (WhatsApp) *</label>
+              <input type="tel" id="custPhone" required placeholder="8位香港電話">
+            </div>
           </div>
           <div class="form-group">
-            <label>聯絡電話 (WhatsApp) *</label>
-            <input type="tel" id="custPhone" required placeholder="8位香港電話">
+            <label>電郵地址（接收訂單確認）*</label>
+            <input type="email" id="custEmail" required placeholder="example@email.com">
           </div>
-        </div>
-        <div class="form-group">
-          <label>電郵地址（接收訂單確認）*</label>
-          <input type="email" id="custEmail" required placeholder="example@email.com">
-        </div>
-        <div class="form-group">
-          <label>順豐收件方式（只發順豐速遞，運費到付）*</label>
-          <select id="sfMethod" onchange="updateSfPlaceholder()" required>
-            <option value="順豐智能櫃">順豐智能櫃</option>
-            <option value="順豐站">順豐站</option>
-            <option value="順豐營業點">順豐營業點</option>
-            <option value="工商或住宅地址">工商或住宅地址</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label id="sfAddressLabel">智能櫃點碼 / 詳細地址 *</label>
-          <input type="text" id="sfAddress" required placeholder="例如：H852FE01P（可按下方連結查詢點碼）">
-          <a href="https://sf-express.com" target="_blank" class="helper-link">🔍 查詢順豐智能櫃 / 順豐站點碼</a>
+          <div class="form-group">
+            <label>順豐收件方式（只發順豐速遞，運費到付）*</label>
+            <select id="sfMethod" onchange="updateSfPlaceholder()" required>
+              <option value="順豐智能櫃">順豐智能櫃</option>
+              <option value="順豐站">順豐站</option>
+              <option value="順豐營業點">順豐營業點</option>
+              <option value="工商或住宅地址">工商或住宅地址</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label id="sfAddressLabel">智能櫃點碼 / 屋苑或商場名稱 *</label>
+            <input type="text" id="sfAddress" required placeholder="例如：H852FE01P 或 太古城中心順豐智能櫃">
+            <a href="https://sf-express.com" target="_blank" rel="noopener" class="helper-link">🔍 按此開啟順豐香港官方智能櫃點碼表</a>
+          </div>
+
+          <h3>選擇付款方式（零手續費）</h3>
+          <div class="form-group">
+            <select id="paymentMethod" required>
+              <option value="PayMe">PayMe</option>
+              <option value="轉數快 FPS">轉數快 FPS</option>
+              <option value="AlipayHK">AlipayHK 香港支付寶</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>給森林之家的備註（選填）</label>
+            <input type="text" id="custNote" placeholder="例如：送禮用途、希望寫的祝福語等">
+          </div>
+          <button type="submit" id="submitOrderBtn" class="btn-primary full-width">確認認領並前往付款 →</button>
+        </form>
+      </div>
+
+      <!-- 結帳步驟 2：鎖定訂單後顯示收款碼與上傳入數紙 -->
+      <div id="checkoutStep2" class="hidden">
+        <h2>🎉 步驟 2/2：訂單已建立並為你預留！</h2>
+        <div class="payment-info-box" style="background:#eef4ed;">
+          <p><strong>你的訂單編號：</strong><span id="createdOrderId" style="font-size:1.1rem;color:#c0392b;font-weight:800;"></span></p>
+          <p style="font-size:0.84rem;margin-top:4px;">我們已為你暫時鎖定該棵聖誕樹，請於 24 小時內完成轉帳並上傳截圖。</p>
         </div>
 
-        <h3>付款方式（零手續費）</h3>
-        <div class="form-group">
-          <select id="paymentMethod" onchange="renderPaymentInfo()" required>
-            <option value="PayMe">PayMe</option>
-            <option value="轉數快 FPS">轉數快 FPS</option>
-            <option value="AlipayHK">AlipayHK 香港支付寶</option>
-          </select>
-        </div>
         <div id="paymentInfoBox" class="payment-info-box"></div>
+
         <div class="form-group">
-          <label>上傳付款截圖（強烈建議，加快核對出貨）</label>
+          <label>📸 上傳付款截圖（入數紙）</label>
           <input type="file" id="paymentProofFile" accept="image/*">
         </div>
-        <div class="form-group">
-          <label>給森林之家的備註（選填）</label>
-          <input type="text" id="custNote" placeholder="例如：送禮用途、希望寫的祝福語等">
-        </div>
-        <button type="submit" id="submitOrderBtn" class="btn-primary full-width">確認提交認領訂單</button>
-      </form>
+        <button type="button" id="uploadProofBtn" class="btn-primary full-width" onclick="uploadStep2Proof()">上傳付款截圖</button>
+        <button type="button" class="btn-outline full-width" style="margin-top:10px;" onclick="finishCheckoutAndTrack()">稍後再傳，先去查看訂單進度</button>
+      </div>
+
     </div>
   </div>
+
 
   <!-- 彈窗 4：後台新增 / 編輯聖誕樹 -->
   <div id="editorModal" class="modal hidden">

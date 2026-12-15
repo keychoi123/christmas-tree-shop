@@ -295,9 +295,13 @@ function updateCartBadge() {
   document.getElementById('cartCount').textContent = cart.length;
 }
 
+let pendingOrderRow = 0;
+let pendingOrderId = '';
+
 function openCart() {
+  document.getElementById('checkoutStep1').classList.remove('hidden');
+  document.getElementById('checkoutStep2').classList.add('hidden');
   renderCart();
-  renderPaymentInfo();
   document.getElementById('cartModal').classList.remove('hidden');
 }
 
@@ -331,13 +335,13 @@ function renderCart() {
 function updateSfPlaceholder() {
   const m = document.getElementById('sfMethod').value;
   const input = document.getElementById('sfAddress');
-  if (m === '順豐智能櫃') input.placeholder = '例如：H852FE01P（點碼或智能櫃地址）';
-  else if (m === '順豐站' || m === '順豐營業點') input.placeholder = '例如：852BAL 或分店地址';
+  if (m === '順豐智能櫃') input.placeholder = '例如：H852FE01P 或 太古城中心順豐智能櫃';
+  else if (m === '順豐站' || m === '順豐營業點') input.placeholder = '例如：852BAL 或 旺角分店地址';
   else input.placeholder = '請輸入完整工商或住宅收件地址';
 }
 
-function renderPaymentInfo() {
-  const method = document.getElementById('paymentMethod').value;
+function renderPaymentInfo(methodOverride) {
+  const method = methodOverride || document.getElementById('paymentMethod').value;
   const box = document.getElementById('paymentInfoBox');
   let info = '', qr = '';
   if (method === 'PayMe') { info = appSettings.PayMe_Info; qr = appSettings.PayMe_QR_URL; }
@@ -373,39 +377,24 @@ function compressImageFile(file, maxWidth = 1200) {
   });
 }
 
-async function submitOrder(e) {
+async function submitOrderStep1(e) {
   e.preventDefault();
   if (!cart.length) { alert('請先選擇至少一棵聖誕樹！'); return; }
   const btn = document.getElementById('submitOrderBtn');
   btn.disabled = true;
-  btn.textContent = '正在處理訂單，請稍候...';
+  btn.textContent = '正在為你鎖定聖誕樹，請稍候...';
 
   try {
-    let proofUrl = '';
-    const proofFile = document.getElementById('paymentProofFile').files[0];
-    if (proofFile) {
-      const b64 = await compressImageFile(proofFile, 1000);
-      const upRes = await fetch(API_URL, {
-        method: 'POST',
-        body: JSON.stringify({
-          type: 'upload_tree_photo',
-          treeId: 'PAYMENT_PROOFS',
-          slotKey: 'Proof_' + Date.now(),
-          mimeType: 'image/jpeg',
-          base64Data: b64
-        })
-      });
-      const upData = await upRes.json();
-      if (upData.ok) proofUrl = upData.url;
-    }
-
     const totalAmount = cart.reduce((sum, i) => sum + i.Price_HKD, 0);
     const itemsSummary = cart.map(i => `${i.English_Name} (${i.Tree_ID}) - HK$${i.Price_HKD}`).join('\n');
+    const treeIds = cart.map(i => i.Tree_ID);
+    const chosenPay = document.getElementById('paymentMethod').value;
 
     const res = await fetch(API_URL, {
       method: 'POST',
       body: JSON.stringify({
         type: 'create_order',
+        treeIds,
         itemsSummary,
         totalAmount,
         customerName: document.getElementById('custName').value.trim(),
@@ -413,31 +402,72 @@ async function submitOrder(e) {
         email: document.getElementById('custEmail').value.trim(),
         sfMethod: document.getElementById('sfMethod').value,
         sfAddress: document.getElementById('sfAddress').value.trim(),
-        paymentMethod: document.getElementById('paymentMethod').value,
-        paymentProofUrl: proofUrl,
+        paymentMethod: chosenPay,
         note: document.getElementById('custNote').value.trim()
       })
     });
     const result = await res.json();
     if (result.ok) {
+      pendingOrderId = result.orderId;
+      pendingOrderRow = result.orderRow;
       cart = [];
       localStorage.removeItem('pine_cart');
       updateCartBadge();
-      closeCart();
-      document.getElementById('checkoutForm').reset();
-      alert(`🎉 認領成功！\n你的訂單編號是：${result.orderId}\n\n請記下此編號，日後可在「查詢訂單」查看發貨前包網實拍相片！`);
-      switchView('track');
-      document.getElementById('trackOrderId').value = result.orderId;
+      await fetchInitialData();
+
+      document.getElementById('createdOrderId').textContent = pendingOrderId;
+      renderPaymentInfo(chosenPay);
+      document.getElementById('checkoutStep1').classList.add('hidden');
+      document.getElementById('checkoutStep2').classList.remove('hidden');
     }
   } catch (err) {
     alert('提交失敗，請檢查網絡後重試。');
   } finally {
     btn.disabled = false;
-    btn.textContent = '確認提交認領訂單';
+    btn.textContent = '確認認領並前往付款 →';
   }
 }
 
-/* 客人查詢訂單與包網實拍 */
+async function uploadStep2Proof() {
+  const file = document.getElementById('paymentProofFile').files[0];
+  if (!file) { alert('請先選擇你的付款截圖相片！'); return; }
+  const btn = document.getElementById('uploadProofBtn');
+  btn.disabled = true;
+  btn.textContent = '正在上傳截圖...';
+  try {
+    const b64 = await compressImageFile(file, 1000);
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        type: 'upload_tree_photo',
+        sheetName: 'Orders',
+        rowIndex: pendingOrderRow,
+        colIndex: 12,
+        treeId: pendingOrderId,
+        slotKey: 'PaymentProof',
+        mimeType: 'image/jpeg',
+        base64Data: b64
+      })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      alert('✅ 付款截圖已成功上傳！我們核對後會盡快為你包裝並上傳包網實拍相。');
+      finishCheckoutAndTrack();
+    }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '上傳付款截圖';
+  }
+}
+
+function finishCheckoutAndTrack() {
+  document.getElementById('checkoutForm').reset();
+  closeCart();
+  switchView('track');
+  if (pendingOrderId) document.getElementById('trackOrderId').value = pendingOrderId;
+}
+
+/* 客人查詢訂單、補傳付款截圖與查看包網實拍 */
 async function searchOrder() {
   const orderId = document.getElementById('trackOrderId').value.trim();
   const phone4 = document.getElementById('trackPhone4').value.trim();
@@ -458,11 +488,40 @@ async function searchOrder() {
     <h3>訂單編號：${o.orderId}</h3>
     <p><strong>目前進度：</strong><span class="badge">${o.orderStatus}</span></p>
     <p style="margin-top:8px;"><strong>認領項目：</strong><br>${String(o.items).replace(/\n/g, '<br>')}</p>
-    <p style="margin-top:8px;"><strong>順豐收件：</strong>${o.sfMethod} - ${o.sfAddress}</p>
+    <p style="margin-top:8px;"><strong>付款方式：</strong>${o.paymentMethod} ${o.paymentProofUrl ? '（✅ 已上傳付款截圖）' : '（⚠️ 尚未上傳付款截圖）'}</p>
+    <div style="margin-top:8px;">
+      <label class="btn-outline btn-sm" style="cursor:pointer;">
+        📸 ${o.paymentProofUrl ? '重新上傳付款截圖' : '補傳付款截圖'}
+        <input type="file" accept="image/*" class="hidden" onchange="reuploadOrderProof(this, ${o._row}, '${o.orderId}')">
+      </label>
+    </div>
+    <p style="margin-top:10px;"><strong>順豐收件：</strong>${o.sfMethod} - ${o.sfAddress}</p>
     ${o.sfTrackingNo ? `<p style="margin-top:8px;"><strong>順豐運單號：</strong><code>${o.sfTrackingNo}</code></p>` : ''}
     ${o.packedPhotoUrl ? `<div style="margin-top:12px;"><strong>📦 發貨前包網實拍：</strong><img src="${o.packedPhotoUrl}" class="packed-photo-preview" onclick="openZoomLightbox(this.src)"></div>` : '<p class="sub-text" style="margin-top:10px;">包裝完成後，包網實拍相片將會顯示於此處。</p>'}
   `;
 }
+
+async function reuploadOrderProof(input, rowIdx, orderId) {
+  const file = input.files[0];
+  if (!file) return;
+  const b64 = await compressImageFile(file, 1000);
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    body: JSON.stringify({
+      type: 'upload_tree_photo',
+      sheetName: 'Orders',
+      rowIndex: rowIdx,
+      colIndex: 12,
+      treeId: orderId,
+      slotKey: 'PaymentProof',
+      mimeType: 'image/jpeg',
+      base64Data: b64
+    })
+  });
+  const data = await res.json();
+  if (data.ok) { alert('✅ 付款截圖已成功上傳！'); searchOrder(); }
+}
+
 
 /* 4 位 Admin 後台登入與商品管理 */
 async function adminLogin() {
