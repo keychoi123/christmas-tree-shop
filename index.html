@@ -246,9 +246,12 @@
             </select>
           </div>
           <div class="form-group">
-            <label id="sfAddressLabel">智能櫃點碼 / 屋苑或商場名稱 *</label>
+            <label id="sfAddressLabel">智能櫃點碼 / 詳細地址 *</label>
             <input type="text" id="sfAddress" required placeholder="例如：H852FE01P 或 太古城中心順豐智能櫃">
-            <a href="https://sf-express.com" target="_blank" rel="noopener" class="helper-link">🔍 按此開啟順豐香港官方智能櫃點碼表</a>
+            <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:6px;">
+              <button type="button" class="btn-outline btn-sm" onclick="openSfModal()">📖 在此頁查點碼 (不離開結帳)</button>
+              <a id="sfExternalLink" href="https://hk.sf-express.com/hk/tc/more/sf-locker" target="_blank" rel="noopener" class="helper-link">↗ 新分頁開啟順豐網點表</a>
+            </div>
           </div>
 
           <h3>選擇付款方式（零手續費）</h3>
@@ -349,6 +352,18 @@
       </form>
     </div>
   </div>
+
+  <!-- 順豐網點內嵌查詢彈窗 -->
+  <div id="sfLookupModal" class="modal hidden">
+    <div class="modal-backdrop" onclick="closeSfModal()"></div>
+    <div class="modal-content" style="max-width:920px; height:85vh; display:flex; flex-direction:column;">
+      <button class="close-btn" onclick="closeSfModal()">×</button>
+      <h3 style="margin-bottom:8px;">🔍 查詢順豐點碼（複製點碼後按右上角 × 返回填寫）</h3>
+      <p class="sub-text" style="margin-bottom:10px;">如畫面未能顯示，請點擊 <a id="sfModalFallbackLink" href="https://hk.sf-express.com/hk/tc/more/sf-locker" target="_blank" rel="noopener">在新視窗開啟順豐官網</a></p>
+      <iframe id="sfLookupFrame" src="" style="flex:1; width:100%; border:1px solid #ddd; border-radius:8px;"></iframe>
+    </div>
+  </div>
+
 
   <!-- 頁尾 -->
   <footer class="footer">

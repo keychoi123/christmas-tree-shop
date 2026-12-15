@@ -333,11 +333,36 @@ function renderCart() {
 }
 
 function updateSfPlaceholder() {
+const SF_URLS = {
+  '順豐智能櫃': 'https://hk.sf-express.com/hk/tc/more/sf-locker',
+  '順豐站': 'https://sf-express.com',
+  '順豐營業點': 'https://sf-express.com',
+  '工商或住宅地址': 'https://hk.sf-express.com/hk/tc/more/sf-locker'
+};
+
+function updateSfPlaceholder() {
   const m = document.getElementById('sfMethod').value;
   const input = document.getElementById('sfAddress');
+  const link = document.getElementById('sfExternalLink');
+  const targetUrl = SF_URLS[m] || SF_URLS['順豐智能櫃'];
+  if (link) link.href = targetUrl;
+
   if (m === '順豐智能櫃') input.placeholder = '例如：H852FE01P 或 太古城中心順豐智能櫃';
-  else if (m === '順豐站' || m === '順豐營業點') input.placeholder = '例如：852BAL 或 旺角分店地址';
+  else if (m === '順豐站') input.placeholder = '例如：852BAL 或 旺角順豐站地址';
+  else if (m === '順豐營業點') input.placeholder = '例如：852A 或 順豐營業點地址';
   else input.placeholder = '請輸入完整工商或住宅收件地址';
+}
+
+function openSfModal() {
+  const m = document.getElementById('sfMethod').value;
+  const targetUrl = SF_URLS[m] || SF_URLS['順豐智能櫃'];
+  document.getElementById('sfLookupFrame').src = targetUrl;
+  document.getElementById('sfModalFallbackLink').href = targetUrl;
+  document.getElementById('sfLookupModal').classList.remove('hidden');
+}
+
+function closeSfModal() {
+  document.getElementById('sfLookupModal').classList.add('hidden');
 }
 
 function renderPaymentInfo(methodOverride) {
