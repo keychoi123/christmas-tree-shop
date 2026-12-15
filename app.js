@@ -714,35 +714,43 @@ async function saveProductForm(e) {
   btn.disabled = true;
   btn.textContent = '儲存中...';
   try {
-    const res = await fetch(API_URL, {
-      method: 'POST',
-      body: JSON.stringify({
-        type: 'save_product',
-        rowIndex: document.getElementById('editRowIndex').value,
-        treeId: document.getElementById('editTreeId').value,
-        englishName: document.getElementById('editName').value.trim(),
-        category: document.getElementById('editCategory').value,
-        heightCm: document.getElementById('editHeight').value.trim(),
-        craftingHours: document.getElementById('editHours').value.trim(),
-        priceHkd: document.getElementById('editPrice').value,
-        stock: document.getElementById('editStock').value,
-        status: document.getElementById('editStatus').value,
-        story: document.getElementById('editStory').value.trim(),
-        adminName: currentAdmin.name
-      })
+    const savedName = document.getElementById('editName').value.trim();
+    const data = await postToApi({
+      type: 'save_product',
+      rowIndex: document.getElementById('editRowIndex').value,
+      treeId: document.getElementById('editTreeId').value,
+      englishName: savedName,
+      category: document.getElementById('editCategory').value,
+      heightCm: document.getElementById('editHeight').value.trim(),
+      craftingHours: document.getElementById('editHours').value.trim(),
+      priceHkd: document.getElementById('editPrice').value,
+      stock: document.getElementById('editStock').value,
+      status: document.getElementById('editStatus').value,
+      story: document.getElementById('editStory').value.trim(),
+      adminName: currentAdmin ? currentAdmin.name : 'Admin'
     });
-    const data = await res.json();
+
     if (data.ok) {
       await fetchInitialData();
       renderAdminProducts();
-      alert(`已儲存！內部編號：${data.treeId}\n現在可以直接在下方上傳這棵樹的各角度相片。`);
-      openProductEditor(data.rowIndex);
+      const targetProd = data.rowIndex
+        ? allProducts.find(p => p._row == data.rowIndex)
+        : allProducts.slice().reverse().find(p => p.English_Name === savedName);
+
+      if (targetProd) {
+        alert(`已儲存！內部編號：${targetProd.Tree_ID}\n現在可以直接在下方上傳這棵樹的各角度相片。`);
+        openProductEditor(targetProd._row);
+      } else {
+        alert('已儲存聖誕樹資料！');
+        closeProductEditor();
+      }
     }
   } finally {
     btn.disabled = false;
     btn.textContent = '💾 儲存聖誕樹資料';
   }
 }
+
 
 /* 後台訂單與包網實拍管理 */
 async function loadAdminOrders() {
