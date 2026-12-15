@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>聖誕樹之家 | Home of the Little Pines</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- 頂部最新公告欄 -->
+  <div id="noticeBar" class="notice-bar hidden">
+    <span id="noticeText"></span>
+  </div>
+
+  <!-- 頂部導覽列 -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <div class="brand" onclick="switchView('home')">
+        <span class="brand-zh" id="navStoreZh">聖誕樹之家</span>
+        <span class="brand-en" id="navStoreEn">Home of the Little Pines</span>
+      </div>
+      <nav class="nav-links">
+        <button onclick="switchView('home')" class="nav-btn active" id="btnNavHome">森林故事</button>
+        <button onclick="switchView('shop')" class="nav-btn" id="btnNavShop">認領聖誕樹</button>
+        <button onclick="switchView('track')" class="nav-btn" id="btnNavTrack">查詢訂單</button>
+        <button onclick="openCart()" class="cart-btn">
+          🛒 購物車 (<span id="cartCount">0</span>)
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- 頁面 1：首頁（森林故事與最新動態） -->
+  <main id="viewHome" class="view-section">
+    <section class="hero">
+      <div class="container hero-content">
+        <div class="badge">✨ 全手工鈎織孤品 • 耗時 7 小時以上製作</div>
+        <h1 id="heroTitle">每一棵聖誕樹，都是一個等待回家的森林居民</h1>
+        <p id="heroStory">耗時 7 小時以上全手工鈎織與裝飾設計，全球僅此一棵。每棵樹都有專屬英文名字，把一份有溫度的陪伴帶回家。</p>
+        <div class="hero-actions">
+          <button class="btn-primary" onclick="switchView('shop')">探索森林居民 🎄</button>
+          <a id="igLinkBtn" href="https://instagram.com" target="_blank" class="btn-outline">追蹤我們的 Instagram</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 品牌故事影片區 -->
+    <section id="videoSection" class="video-section hidden">
+      <div class="container">
+        <h2>一針一線的誕生故事</h2>
+        <div class="video-wrapper">
+          <iframe id="youtubeFrame" src="" frameborder="0" allowfullscreen></iframe>
+        </div>
+      </div>
+    </section>
+
+    <!-- 品牌承諾三特色 -->
+    <section class="features container">
+      <div class="feature-card">
+        <div class="f-icon">🧶</div>
+        <h3>7+ 小時全手工製作</h3>
+        <p>從挑選毛冷、一針一線鈎織到逐粒縫上迷你飾品，每棵都傾注超過 7 小時心血。</p>
+      </div>
+      <div class="feature-card">
+        <div class="f-icon">🏷️</div>
+        <h3>獨一無二專屬名字</h3>
+        <p>世上沒有兩棵完全相同的聖誕樹。每棵樹都擁有專屬英文名字，成為你的冬日小夥伴。</p>
+      </div>
+      <div class="feature-card">
+        <div class="f-icon">📦</div>
+        <h3>包網實拍順豐直送</h3>
+        <p>寄出前為你的聖誕樹穿上保護網並拍照上傳，隨時追蹤它的回家旅程。</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- 頁面 2：認領聖誕樹（產品目錄與篩選） -->
+  <main id="viewShop" class="view-section hidden">
+    <div class="container">
+      <div class="shop-header">
+        <h2>尋找屬於你的森林居民</h2>
+        <p>點擊任一棵聖誕樹，可左右滑動欣賞多角度造型及細節</p>
+      </div>
+
+      <div class="filter-bar">
+        <div id="categoryFilters" class="cat-pills"></div>
+        <div class="filter-controls">
+          <label class="checkbox-label">
+            <input type="checkbox" id="hideSoldCheckbox" onchange="renderProducts()"> 只顯示可認領
+          </label>
+          <select id="sortSelect" onchange="renderProducts()">
+            <option value="default">預設排序</option>
+            <option value="price_asc">價格：由低至高</option>
+            <option value="price_desc">價格：由高至低</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="productGrid" class="product-grid">
+        <div class="loading-box">正在喚醒森林裡的聖誕樹...</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 頁面 3：查詢訂單進度與包網實拍相 -->
+  <main id="viewTrack" class="view-section hidden">
+    <div class="container track-container">
+      <div class="card-box">
+        <h2>查詢訂單進度與包網相片</h2>
+        <p class="sub-text">輸入你的訂單編號及收件人電話最後 4 位數字，即可查看最新包裝相片與順豐單號。</p>
+        <div class="form-group">
+          <label>訂單編號 (Order ID)</label>
+          <input type="text" id="trackOrderId" placeholder="例如：ORD-20261215-143022">
+        </div>
+        <div class="form-group">
+          <label>電話號碼最後 4 位數字</label>
+          <input type="text" id="trackPhone4" maxlength="4" placeholder="例如：5678">
+        </div>
+        <button class="btn-primary full-width" onclick="searchOrder()">查詢進度</button>
+        <div id="trackResult" class="track-result hidden"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 頁面 4：4 位 Admin 專用後台 -->
+  <main id="viewAdmin" class="view-section hidden">
+    <div class="container">
+      <div id="adminLoginBox" class="card-box admin-login">
+        <h2>🌲 管理員後台登入</h2>
+        <p class="sub-text">請輸入你的 4 位數專屬 PIN 碼</p>
+        <input type="password" id="adminPinInput" maxlength="6" placeholder="輸入 PIN 碼">
+        <button class="btn-primary full-width" onclick="adminLogin()">登入後台</button>
+      </div>
+
+      <div id="adminPanel" class="hidden">
+        <div class="admin-topbar">
+          <div>
+            <strong id="adminWelcome">歡迎回來</strong>
+            <span id="adminRoleBadge" class="badge"></span>
+          </div>
+          <button class="btn-outline btn-sm" onclick="adminLogout()">登出</button>
+        </div>
+
+        <div class="admin-tabs">
+          <button class="tab-btn active" onclick="switchAdminTab('products')">🎄 聖誕樹管理與上架</button>
+          <button class="tab-btn" onclick="switchAdminTab('orders')">📦 訂單與包網實拍</button>
+          <button class="tab-btn" onclick="switchAdminTab('settings')">⚙️ 網站名稱/分類/收款設定</button>
+        </div>
+
+        <div id="adminTabProducts" class="admin-tab-content">
+          <button class="btn-primary" onclick="openProductEditor()">+ 新增一棵聖誕樹</button>
+          <div id="adminProductList" class="admin-list"></div>
+        </div>
+
+        <div id="adminTabOrders" class="admin-tab-content hidden">
+          <button class="btn-outline btn-sm" onclick="loadAdminOrders()">🔄 重新整理訂單</button>
+          <div id="adminOrderList" class="admin-list"></div>
+        </div>
+
+        <div id="adminTabSettings" class="admin-tab-content hidden">
+          <div id="adminSettingsForm" class="card-box"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 彈窗 1：聖誕樹詳情（左右滑動半圓多角度 + 雙指縮放） -->
+  <div id="productModal" class="modal hidden">
+    <div class="modal-backdrop" onclick="closeProductModal()"></div>
+    <div class="modal-content product-detail-modal">
+      <button class="close-btn" onclick="closeProductModal()">×</button>
+      <div class="detail-layout">
+        <div class="viewer-column">
+          <div id="angleViewer" class="angle-viewer">
+            <img id="angleImg" src="" alt="聖誕樹展示" onclick="openZoomLightbox(this.src)">
+            <div class="angle-hint">👆 左右滑動轉動角度 • 點擊圖片可雙指放大</div>
+            <div id="angleDots" class="angle-dots"></div>
+          </div>
+          <div id="detailThumbs" class="detail-thumbs"></div>
+        </div>
+
+        <div class="info-column">
+          <span id="modalCategory" class="cat-tag"></span>
+          <h2 id="modalName"></h2>
+          <div class="modal-price" id="modalPrice"></div>
+          <div class="modal-specs">
+            <span>📏 高度：<strong id="modalHeight"></strong></span>
+            <span>⏳ 製作：<strong id="modalHours"></strong></span>
+          </div>
+          <p id="modalStory" class="modal-story"></p>
+          <div class="modal-notice">💡 每棵聖誕樹均為全手工孤品，認領後即止。</div>
+          <button id="modalAddCartBtn" class="btn-primary full-width">帶它回家（加入購物車）</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈窗 2：全螢幕雙指自由放大燈箱 -->
+  <div id="zoomLightbox" class="zoom-lightbox hidden">
+    <div class="zoom-toolbar">
+      <span>雙指拉大可細看毛冷針法 • 雙擊還原</span>
+      <button onclick="closeZoomLightbox()">關閉 ×</button>
+    </div>
+    <div id="zoomContainer" class="zoom-container">
+      <img id="zoomImg" src="" alt="放大檢視">
+    </div>
+  </div>
+
+  <!-- 彈窗 3：購物車與順豐下單結帳 -->
+  <div id="cartModal" class="modal hidden">
+    <div class="modal-backdrop" onclick="closeCart()"></div>
+    <div class="modal-content cart-modal">
+      <button class="close-btn" onclick="closeCart()">×</button>
+      <h2>🛒 你的認領清單</h2>
+      <div id="cartItemsList" class="cart-items"></div>
+      <div class="cart-total">總金額：<strong>HK$ <span id="cartTotal">0</span></strong></div>
+
+      <form id="checkoutForm" onsubmit="submitOrder(event)" class="checkout-form">
+        <h3>收件與順豐速遞資料</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label>收件人姓名 *</label>
+            <input type="text" id="custName" required placeholder="請輸入姓名">
+          </div>
+          <div class="form-group">
+            <label>聯絡電話 (WhatsApp) *</label>
+            <input type="tel" id="custPhone" required placeholder="8位香港電話">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>電郵地址（接收訂單確認）*</label>
+          <input type="email" id="custEmail" required placeholder="example@email.com">
+        </div>
+        <div class="form-group">
+          <label>順豐收件方式（只發順豐速遞，運費到付）*</label>
+          <select id="sfMethod" onchange="updateSfPlaceholder()" required>
+            <option value="順豐智能櫃">順豐智能櫃</option>
+            <option value="順豐站">順豐站</option>
+            <option value="順豐營業點">順豐營業點</option>
+            <option value="工商或住宅地址">工商或住宅地址</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label id="sfAddressLabel">智能櫃點碼 / 詳細地址 *</label>
+          <input type="text" id="sfAddress" required placeholder="例如：H852FE01P（可按下方連結查詢點碼）">
+          <a href="https://sf-express.com" target="_blank" class="helper-link">🔍 查詢順豐智能櫃 / 順豐站點碼</a>
+        </div>
+
+        <h3>付款方式（零手續費）</h3>
+        <div class="form-group">
+          <select id="paymentMethod" onchange="renderPaymentInfo()" required>
+            <option value="PayMe">PayMe</option>
+            <option value="轉數快 FPS">轉數快 FPS</option>
+            <option value="AlipayHK">AlipayHK 香港支付寶</option>
+          </select>
+        </div>
+        <div id="paymentInfoBox" class="payment-info-box"></div>
+        <div class="form-group">
+          <label>上傳付款截圖（強烈建議，加快核對出貨）</label>
+          <input type="file" id="paymentProofFile" accept="image/*">
+        </div>
+        <div class="form-group">
+          <label>給森林之家的備註（選填）</label>
+          <input type="text" id="custNote" placeholder="例如：送禮用途、希望寫的祝福語等">
+        </div>
+        <button type="submit" id="submitOrderBtn" class="btn-primary full-width">確認提交認領訂單</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 彈窗 4：後台新增 / 編輯聖誕樹 -->
+  <div id="editorModal" class="modal hidden">
+    <div class="modal-backdrop" onclick="closeProductEditor()"></div>
+    <div class="modal-content editor-modal">
+      <button class="close-btn" onclick="closeProductEditor()">×</button>
+      <h2 id="editorTitle">新增聖誕樹</h2>
+      <form id="productEditorForm" onsubmit="saveProductForm(event)">
+        <input type="hidden" id="editRowIndex">
+        <input type="hidden" id="editTreeId">
+        <div class="form-row">
+          <div class="form-group">
+            <label>英文名字 *</label>
+            <input type="text" id="editName" required placeholder="例如：Oliver">
+          </div>
+          <div class="form-group">
+            <label>風格分類 *</label>
+            <select id="editCategory" required></select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>高度</label>
+            <input type="text" id="editHeight" placeholder="例如：22cm">
+          </div>
+          <div class="form-group">
+            <label>製作時數</label>
+            <input type="text" id="editHours" placeholder="例如：7.5 小時">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>售價 (HKD) *</label>
+            <input type="number" id="editPrice" required placeholder="380">
+          </div>
+          <div class="form-group">
+            <label>庫存數量 *</label>
+            <input type="number" id="editStock" value="1" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>上架狀態</label>
+          <select id="editStatus">
+            <option value="上架中">上架中</option>
+            <option value="已預留(待付款)">已預留(待付款)</option>
+            <option value="已認領(售出)">已認領(售出)</option>
+            <option value="草稿(隱藏)">草稿(隱藏)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>專屬小故事 / 裝飾特色</label>
+          <textarea id="editStory" rows="3" placeholder="描述這棵樹的特色與溫度故事..."></textarea>
+        </div>
+        <div id="photoUploadZone" class="photo-upload-zone hidden">
+          <h4>相片上載（儲存基本資料後即可直接拍照上傳）</h4>
+          <div id="photoSlotsGrid" class="photo-slots-grid"></div>
+        </div>
+        <button type="submit" id="saveProductBtn" class="btn-primary full-width">💾 儲存聖誕樹資料</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 頁尾 -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p>© <span id="footerStoreName">聖誕樹之家</span> • 每一針都是溫度</p>
+      <button class="admin-entry-btn" onclick="switchView('admin')">🌲 管理員後台</button>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

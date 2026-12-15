@@ -1,0 +1,748 @@
+const API_URL = 'https://google.com';
+const PLACEHOLDER_IMG = 'https://placehold.co';
+
+let appSettings = {};
+let allProducts = [];
+let cart = JSON.parse(localStorage.getItem('pine_cart') || '[]');
+let selectedCategory = '全部';
+let currentAngles = [];
+let currentAngleIdx = 0;
+let currentAdmin = JSON.parse(sessionStorage.getItem('pine_admin') || 'null');
+
+document.addEventListener('DOMContentLoaded', () => {
+  updateCartBadge();
+  initSwipeAndZoom();
+  fetchInitialData();
+});
+
+async function fetchInitialData() {
+  try {
+    const res = await fetch(`${API_URL}?action=all`);
+    const data = await res.json();
+    if (data.ok) {
+      appSettings = data.settings || {};
+      allProducts = data.products || [];
+      applySettings();
+      renderCategoryFilters();
+      renderProducts();
+    }
+  } catch (err) {
+    document.getElementById('productGrid').innerHTML = '<div class="loading-box">讀取森林資料失敗，請重新整理頁面。</div>';
+  }
+}
+
+function applySettings() {
+  const zh = appSettings.Store_Name_ZH || '聖誕樹之家';
+  const en = appSettings.Store_Name_EN || 'Home of the Little Pines';
+  document.title = `${zh} | ${en}`;
+  document.getElementById('navStoreZh').textContent = zh;
+  document.getElementById('navStoreEn').textContent = en;
+  document.getElementById('footerStoreName').textContent = zh;
+
+  if (appSettings.Show_Notice === '是' && appSettings.Notice_Text) {
+    document.getElementById('noticeText').textContent = appSettings.Notice_Text;
+    document.getElementById('noticeBar').classList.remove('hidden');
+  } else {
+    document.getElementById('noticeBar').classList.add('hidden');
+  }
+
+  if (appSettings.Hero_Title) document.getElementById('heroTitle').textContent = appSettings.Hero_Title;
+  if (appSettings.Hero_Story) document.getElementById('heroStory').textContent = appSettings.Hero_Story;
+  if (appSettings.IG_URL) document.getElementById('igLinkBtn').href = appSettings.IG_URL;
+
+  if (appSettings.Show_Video === '是' && appSettings.Youtube_URL) {
+    const embedUrl = toYoutubeEmbed(appSettings.Youtube_URL);
+    if (embedUrl) {
+      document.getElementById('youtubeFrame').src = embedUrl;
+      document.getElementById('videoSection').classList.remove('hidden');
+    }
+  } else {
+    document.getElementById('videoSection').classList.add('hidden');
+  }
+  renderPaymentInfo();
+}
+
+function toYoutubeEmbed(url) {
+  const match = String(url).match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([^&?]+)/);
+  return match ? `https://youtube.com{match[1]}` : '';
+}
+
+function getCategoryList() {
+  const raw = appSettings.Categories || '經典紅綠,雪白冬日,溫暖木系,夢幻粉彩';
+  return raw.split(',').map(s => s.trim()).filter(Boolean);
+}
+
+function switchView(viewName) {
+  ['Home', 'Shop', 'Track', 'Admin'].forEach(v => {
+    document.getElementById(`view${v}`).classList.add('hidden');
+    const btn = document.getElementById(`btnNav${v}`);
+    if (btn) btn.classList.remove('active');
+  });
+  const cap = viewName.charAt(0).toUpperCase() + viewName.slice(1);
+  document.getElementById(`view${cap}`).classList.remove('hidden');
+  const activeBtn = document.getElementById(`btnNav${cap}`);
+  if (activeBtn) activeBtn.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (viewName === 'admin' && currentAdmin) showAdminPanel();
+}
+
+function renderCategoryFilters() {
+  const cats = ['全部', ...getCategoryList()];
+  const box = document.getElementById('categoryFilters');
+  box.innerHTML = cats.map(c =>
+    `<button class="cat-pill ${c === selectedCategory ? 'active' : ''}" onclick="selectCategory('${c}')">${c}</button>`
+  ).join('');
+}
+
+function selectCategory(cat) {
+  selectedCategory = cat;
+  renderCategoryFilters();
+  renderProducts();
+}
+
+function renderProducts() {
+  const grid = document.getElementById('productGrid');
+  const hideSold = document.getElementById('hideSoldCheckbox').checked;
+  const sort = document.getElementById('sortSelect').value;
+
+  let list = allProducts.filter(p => p.Status !== '草稿(隱藏)');
+  if (selectedCategory !== '全部') list = list.filter(p => p.Category === selectedCategory);
+  if (hideSold) list = list.filter(p => p.Status === '上架中' && Number(p.Stock) > 0);
+
+  if (sort === 'price_asc') list.sort((a, b) => Number(a.Price_HKD) - Number(b.Price_HKD));
+  if (sort === 'price_desc') list.sort((a, b) => Number(b.Price_HKD) - Number(a.Price_HKD));
+
+  if (list.length === 0) {
+    grid.innerHTML = '<div class="loading-box">此分類暫時未有符合條件的聖誕樹 🎄</div>';
+    return;
+  }
+
+  grid.innerHTML = list.map(p => {
+    const isAvailable = p.Status === '上架中' && Number(p.Stock) > 0;
+    const ribbon = !isAvailable
+      ? `<span class="status-ribbon ${p.Status.includes('預留') ? 'status-reserved' : 'status-sold'}">${p.Status.includes('預留') ? '已預留' : '已找到新家 ❤️'}</span>`
+      : '';
+    return `
+      <div class="product-card" onclick="openProductModal(${p._row})">
+        <div class="card-img-wrap">
+          <img src="${p.Main_Image || PLACEHOLDER_IMG}" alt="${p.English_Name}" loading="lazy">
+          ${ribbon}
+        </div>
+        <div class="card-body">
+          <div class="card-cat">${p.Category || '森林系列'}</div>
+          <div class="card-title">${p.English_Name}</div>
+          <p class="card-story-preview">${p.Story || ''}</p>
+          <div class="card-footer">
+            <span class="card-price">HK$ ${p.Price_HKD}</span>
+            <span class="card-meta">${p.Height_CM || ''} • ${p.Crafting_Hours || ''}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+/* 半圓多角度滑動展示 */
+function openProductModal(rowIdx) {
+  const p = allProducts.find(item => item._row === rowIdx);
+  if (!p) return;
+
+  const rawAngles = [
+    { label: '左30°', url: p.Left_30 },
+    { label: '左15°', url: p.Left_15 },
+    { label: '正面', url: p.Main_Image },
+    { label: '右15°', url: p.Right_15 },
+    { label: '右30°', url: p.Right_30 }
+  ].filter(a => a.url);
+
+  currentAngles = rawAngles.length ? rawAngles : [{ label: '正面', url: PLACEHOLDER_IMG }];
+  const mainIdx = currentAngles.findIndex(a => a.label === '正面');
+  currentAngleIdx = mainIdx >= 0 ? mainIdx : 0;
+
+  updateAngleDisplay();
+
+  const details = String(p.Detail_Images || '').split(',').map(s => s.trim()).filter(Boolean);
+  const allThumbs = [...currentAngles.map(a => a.url), ...details];
+  document.getElementById('detailThumbs').innerHTML = allThumbs.map((url, idx) =>
+    `<img src="${url}" onclick="setDirectImage('${url}', ${idx})" alt="縮圖">`
+  ).join('');
+
+  document.getElementById('modalCategory').textContent = p.Category || '';
+  document.getElementById('modalName').textContent = p.English_Name;
+  document.getElementById('modalPrice').textContent = `HK$ ${p.Price_HKD}`;
+  document.getElementById('modalHeight').textContent = p.Height_CM || '約 20cm';
+  document.getElementById('modalHours').textContent = p.Crafting_Hours || '7+ 小時';
+  document.getElementById('modalStory').textContent = p.Story || '';
+
+  const btn = document.getElementById('modalAddCartBtn');
+  const isAvailable = p.Status === '上架中' && Number(p.Stock) > 0;
+  if (isAvailable) {
+    btn.disabled = false;
+    btn.textContent = '帶它回家（加入購物車）';
+    btn.onclick = () => addToCart(p);
+  } else {
+    btn.disabled = true;
+    btn.textContent = p.Status;
+  }
+  document.getElementById('productModal').classList.remove('hidden');
+}
+
+function updateAngleDisplay() {
+  const item = currentAngles[currentAngleIdx];
+  document.getElementById('angleImg').src = item.url;
+  document.getElementById('angleDots').innerHTML = currentAngles.map((_, i) =>
+    `<span class="angle-dot ${i === currentAngleIdx ? 'active' : ''}"></span>`
+  ).join('');
+}
+
+function setDirectImage(url, idx) {
+  document.getElementById('angleImg').src = url;
+  if (idx < currentAngles.length) {
+    currentAngleIdx = idx;
+    updateAngleDisplay();
+  }
+}
+
+function closeProductModal() {
+  document.getElementById('productModal').classList.add('hidden');
+}
+
+/* 左右滑動切換角度 + 全螢幕雙指縮放 */
+function initSwipeAndZoom() {
+  const viewer = document.getElementById('angleViewer');
+  let startX = 0;
+  viewer.addEventListener('touchstart', e => { startX = e.touches[0].clientX; }, { passive: true });
+  viewer.addEventListener('touchend', e => {
+    const diff = e.changedTouches[0].clientX - startX;
+    if (Math.abs(diff) > 35 && currentAngles.length > 1) {
+      if (diff < 0 && currentAngleIdx < currentAngles.length - 1) currentAngleIdx++;
+      if (diff > 0 && currentAngleIdx > 0) currentAngleIdx--;
+      updateAngleDisplay();
+    }
+  });
+
+  const container = document.getElementById('zoomContainer');
+  const img = document.getElementById('zoomImg');
+  let scale = 1, initDist = 0, posX = 0, posY = 0, startPanX = 0, startPanY = 0;
+
+  const applyTransform = () => {
+    img.style.transform = `translate(${posX}px, ${posY}px) scale(${scale})`;
+  };
+
+  container.addEventListener('touchstart', e => {
+    if (e.touches.length === 2) {
+      initDist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+    } else if (e.touches.length === 1 && scale > 1) {
+      startPanX = e.touches[0].clientX - posX;
+      startPanY = e.touches[0].clientY - posY;
+    }
+  }, { passive: true });
+
+  container.addEventListener('touchmove', e => {
+    if (e.touches.length === 2 && initDist > 0) {
+      const dist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      scale = Math.min(4, Math.max(1, scale * (dist / initDist)));
+      initDist = dist;
+      applyTransform();
+    } else if (e.touches.length === 1 && scale > 1) {
+      posX = e.touches[0].clientX - startPanX;
+      posY = e.touches[0].clientY - startPanY;
+      applyTransform();
+    }
+  }, { passive: true });
+
+  img.addEventListener('dblclick', () => { scale = 1; posX = 0; posY = 0; applyTransform(); });
+  window.resetZoomState = () => { scale = 1; posX = 0; posY = 0; applyTransform(); };
+}
+
+function openZoomLightbox(src) {
+  document.getElementById('zoomImg').src = src;
+  if (window.resetZoomState) window.resetZoomState();
+  document.getElementById('zoomLightbox').classList.remove('hidden');
+}
+
+function closeZoomLightbox() {
+  document.getElementById('zoomLightbox').classList.add('hidden');
+}
+
+/* 購物車與順豐下單 */
+function addToCart(p) {
+  if (cart.some(item => item.Tree_ID === p.Tree_ID)) {
+    alert(`${p.English_Name} 已經在你的認領清單中了（每棵均為孤品）`);
+    return;
+  }
+  cart.push({ Tree_ID: p.Tree_ID, English_Name: p.English_Name, Price_HKD: Number(p.Price_HKD) });
+  localStorage.setItem('pine_cart', JSON.stringify(cart));
+  updateCartBadge();
+  closeProductModal();
+  openCart();
+}
+
+function removeFromCart(idx) {
+  cart.splice(idx, 1);
+  localStorage.setItem('pine_cart', JSON.stringify(cart));
+  updateCartBadge();
+  renderCart();
+}
+
+function updateCartBadge() {
+  document.getElementById('cartCount').textContent = cart.length;
+}
+
+function openCart() {
+  renderCart();
+  renderPaymentInfo();
+  document.getElementById('cartModal').classList.remove('hidden');
+}
+
+function closeCart() {
+  document.getElementById('cartModal').classList.add('hidden');
+}
+
+function renderCart() {
+  const list = document.getElementById('cartItemsList');
+  if (!cart.length) {
+    list.innerHTML = '<p class="sub-text">購物車暫時空空的，快去森林挑選一棵吧 🎄</p>';
+    document.getElementById('cartTotal').textContent = '0';
+    return;
+  }
+  let total = 0;
+  list.innerHTML = cart.map((item, i) => {
+    total += item.Price_HKD;
+    return `
+      <div class="cart-item">
+        <span>🎄 <strong>${item.English_Name}</strong></span>
+        <div>
+          <span>HK$ ${item.Price_HKD}</span>
+          <button type="button" class="btn-outline btn-sm" onclick="removeFromCart(${i})" style="margin-left:8px;">移除</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+  document.getElementById('cartTotal').textContent = total;
+}
+
+function updateSfPlaceholder() {
+  const m = document.getElementById('sfMethod').value;
+  const input = document.getElementById('sfAddress');
+  if (m === '順豐智能櫃') input.placeholder = '例如：H852FE01P（點碼或智能櫃地址）';
+  else if (m === '順豐站' || m === '順豐營業點') input.placeholder = '例如：852BAL 或分店地址';
+  else input.placeholder = '請輸入完整工商或住宅收件地址';
+}
+
+function renderPaymentInfo() {
+  const method = document.getElementById('paymentMethod').value;
+  const box = document.getElementById('paymentInfoBox');
+  let info = '', qr = '';
+  if (method === 'PayMe') { info = appSettings.PayMe_Info; qr = appSettings.PayMe_QR_URL; }
+  else if (method === '轉數快 FPS') { info = appSettings.FPS_Info; qr = appSettings.FPS_QR_URL; }
+  else { info = appSettings.AlipayHK_Info; qr = appSettings.AlipayHK_QR_URL; }
+
+  box.innerHTML = `
+    <strong>${method} 收款資料：</strong>
+    <p style="margin-top:4px; white-space:pre-line;">${info || '請按指示轉帳'}</p>
+    ${qr ? `<img src="${qr}" alt="${method} QR Code">` : ''}
+  `;
+}
+
+function compressImageFile(file, maxWidth = 1200) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let w = img.width, h = img.height;
+        if (w > maxWidth) { h = Math.round(h * (maxWidth / w)); w = maxWidth; }
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+        resolve(dataUrl.split(',')[1]);
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function submitOrder(e) {
+  e.preventDefault();
+  if (!cart.length) { alert('請先選擇至少一棵聖誕樹！'); return; }
+  const btn = document.getElementById('submitOrderBtn');
+  btn.disabled = true;
+  btn.textContent = '正在處理訂單，請稍候...';
+
+  try {
+    let proofUrl = '';
+    const proofFile = document.getElementById('paymentProofFile').files[0];
+    if (proofFile) {
+      const b64 = await compressImageFile(proofFile, 1000);
+      const upRes = await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify({
+          type: 'upload_tree_photo',
+          treeId: 'PAYMENT_PROOFS',
+          slotKey: 'Proof_' + Date.now(),
+          mimeType: 'image/jpeg',
+          base64Data: b64
+        })
+      });
+      const upData = await upRes.json();
+      if (upData.ok) proofUrl = upData.url;
+    }
+
+    const totalAmount = cart.reduce((sum, i) => sum + i.Price_HKD, 0);
+    const itemsSummary = cart.map(i => `${i.English_Name} (${i.Tree_ID}) - HK$${i.Price_HKD}`).join('\n');
+
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        type: 'create_order',
+        itemsSummary,
+        totalAmount,
+        customerName: document.getElementById('custName').value.trim(),
+        phone: document.getElementById('custPhone').value.trim(),
+        email: document.getElementById('custEmail').value.trim(),
+        sfMethod: document.getElementById('sfMethod').value,
+        sfAddress: document.getElementById('sfAddress').value.trim(),
+        paymentMethod: document.getElementById('paymentMethod').value,
+        paymentProofUrl: proofUrl,
+        note: document.getElementById('custNote').value.trim()
+      })
+    });
+    const result = await res.json();
+    if (result.ok) {
+      cart = [];
+      localStorage.removeItem('pine_cart');
+      updateCartBadge();
+      closeCart();
+      document.getElementById('checkoutForm').reset();
+      alert(`🎉 認領成功！\n你的訂單編號是：${result.orderId}\n\n請記下此編號，日後可在「查詢訂單」查看發貨前包網實拍相片！`);
+      switchView('track');
+      document.getElementById('trackOrderId').value = result.orderId;
+    }
+  } catch (err) {
+    alert('提交失敗，請檢查網絡後重試。');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '確認提交認領訂單';
+  }
+}
+
+/* 客人查詢訂單與包網實拍 */
+async function searchOrder() {
+  const orderId = document.getElementById('trackOrderId').value.trim();
+  const phone4 = document.getElementById('trackPhone4').value.trim();
+  const box = document.getElementById('trackResult');
+  if (!orderId || phone4.length !== 4) { alert('請輸入完整訂單編號及電話最後 4 位數字'); return; }
+
+  box.classList.remove('hidden');
+  box.innerHTML = '正在查詢訂單資料...';
+  const res = await fetch(`${API_URL}?action=order&orderId=${encodeURIComponent(orderId)}`);
+  const data = await res.json();
+
+  if (!data.order || data.order.phoneLast4 !== phone4) {
+    box.innerHTML = '<p style="color:#c0392b;">找不到相符的訂單，請核對訂單編號及電話後 4 位。</p>';
+    return;
+  }
+  const o = data.order;
+  box.innerHTML = `
+    <h3>訂單編號：${o.orderId}</h3>
+    <p><strong>目前進度：</strong><span class="badge">${o.orderStatus}</span></p>
+    <p style="margin-top:8px;"><strong>認領項目：</strong><br>${String(o.items).replace(/\n/g, '<br>')}</p>
+    <p style="margin-top:8px;"><strong>順豐收件：</strong>${o.sfMethod} - ${o.sfAddress}</p>
+    ${o.sfTrackingNo ? `<p style="margin-top:8px;"><strong>順豐運單號：</strong><code>${o.sfTrackingNo}</code></p>` : ''}
+    ${o.packedPhotoUrl ? `<div style="margin-top:12px;"><strong>📦 發貨前包網實拍：</strong><img src="${o.packedPhotoUrl}" class="packed-photo-preview" onclick="openZoomLightbox(this.src)"></div>` : '<p class="sub-text" style="margin-top:10px;">包裝完成後，包網實拍相片將會顯示於此處。</p>'}
+  `;
+}
+
+/* 4 位 Admin 後台登入與商品管理 */
+async function adminLogin() {
+  const pin = document.getElementById('adminPinInput').value.trim();
+  if (!pin) return;
+  const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ type: 'admin_login', pin }) });
+  const data = await res.json();
+  if (data.ok) {
+    currentAdmin = data.admin;
+    sessionStorage.setItem('pine_admin', JSON.stringify(currentAdmin));
+    showAdminPanel();
+  } else {
+    alert(data.error || 'PIN 碼錯誤');
+  }
+}
+
+function adminLogout() {
+  currentAdmin = null;
+  sessionStorage.removeItem('pine_admin');
+  document.getElementById('adminLoginBox').classList.remove('hidden');
+  document.getElementById('adminPanel').classList.add('hidden');
+}
+
+function showAdminPanel() {
+  document.getElementById('adminLoginBox').classList.add('hidden');
+  document.getElementById('adminPanel').classList.remove('hidden');
+  document.getElementById('adminWelcome').textContent = `你好，${currentAdmin.name}`;
+  document.getElementById('adminRoleBadge').textContent = currentAdmin.role;
+  renderAdminProducts();
+  renderAdminSettingsForm();
+}
+
+function switchAdminTab(tab) {
+  ['Products', 'Orders', 'Settings'].forEach(t => document.getElementById(`adminTab${t}`).classList.add('hidden'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById(`adminTab${tab.charAt(0).toUpperCase() + tab.slice(1)}`).classList.remove('hidden');
+  if (tab === 'orders') loadAdminOrders();
+}
+function renderAdminProducts() {
+  const box = document.getElementById('adminProductList');
+  box.innerHTML = allProducts.map(p => `
+    <div class="admin-item-card">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <img src="${p.Main_Image || PLACEHOLDER_IMG}" style="width:56px; height:56px; object-fit:cover; border-radius:8px;">
+        <div>
+          <strong>${p.Tree_ID} • ${p.English_Name}</strong> <span class="badge">${p.Status}</span>
+          <div class="sub-text" style="margin:0;">${p.Category} | HK$${p.Price_HKD} | 庫存: ${p.Stock}</div>
+        </div>
+      </div>
+      <button class="btn-outline btn-sm" onclick="openProductEditor(${p._row})">編輯 / 上傳相片</button>
+    </div>
+  `).join('');
+}
+
+function openProductEditor(rowIdx = 0) {
+  const catSel = document.getElementById('editCategory');
+  catSel.innerHTML = getCategoryList().map(c => `<option value="${c}">${c}</option>`).join('');
+
+  if (!rowIdx) {
+    document.getElementById('editorTitle').textContent = '新增一棵聖誕樹';
+    document.getElementById('productEditorForm').reset();
+    document.getElementById('editRowIndex').value = '';
+    document.getElementById('editTreeId').value = '';
+    document.getElementById('photoUploadZone').classList.add('hidden');
+  } else {
+    const p = allProducts.find(item => item._row === rowIdx);
+    document.getElementById('editorTitle').textContent = `編輯 ${p.Tree_ID} (${p.English_Name})`;
+    document.getElementById('editRowIndex').value = p._row;
+    document.getElementById('editTreeId').value = p.Tree_ID;
+    document.getElementById('editName').value = p.English_Name;
+    document.getElementById('editCategory').value = p.Category;
+    document.getElementById('editHeight').value = p.Height_CM;
+    document.getElementById('editHours').value = p.Crafting_Hours;
+    document.getElementById('editPrice').value = p.Price_HKD;
+    document.getElementById('editStock').value = p.Stock;
+    document.getElementById('editStatus').value = p.Status;
+    document.getElementById('editStory').value = p.Story;
+    renderPhotoSlots(p);
+  }
+  document.getElementById('editorModal').classList.remove('hidden');
+}
+
+function closeProductEditor() {
+  document.getElementById('editorModal').classList.add('hidden');
+}
+
+function renderPhotoSlots(p) {
+  const zone = document.getElementById('photoUploadZone');
+  zone.classList.remove('hidden');
+  const slots = [
+    { key: 'Main_Image', label: '正面主圖', col: 10, url: p.Main_Image },
+    { key: 'Left_30', label: '左 30 度', col: 11, url: p.Left_30 },
+    { key: 'Left_15', label: '左 15 度', col: 12, url: p.Left_15 },
+    { key: 'Right_15', label: '右 15 度', col: 13, url: p.Right_15 },
+    { key: 'Right_30', label: '右 30 度', col: 14, url: p.Right_30 }
+  ];
+  document.getElementById('photoSlotsGrid').innerHTML = slots.map(s => `
+    <div class="photo-slot">
+      ${s.url ? `<img src="${s.url}">` : '<div style="height:90px;line-height:90px;color:#aaa;">未上載</div>'}
+      <div><strong>${s.label}</strong></div>
+      <input type="file" accept="image/*" style="width:100%;margin-top:6px;font-size:0.75rem;" onchange="uploadSlotPhoto(this, ${p._row}, '${p.Tree_ID}', '${s.key}', ${s.col})">
+    </div>
+  `).join('');
+}
+
+async function uploadSlotPhoto(input, rowIdx, treeId, slotKey, colIdx) {
+  const file = input.files[0];
+  if (!file) return;
+  input.disabled = true;
+  try {
+    const b64 = await compressImageFile(file, 1200);
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        type: 'upload_tree_photo',
+        rowIndex: rowIdx,
+        colIndex: colIdx,
+        treeId,
+        slotKey,
+        mimeType: 'image/jpeg',
+        base64Data: b64,
+        adminName: currentAdmin.name
+      })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      await fetchInitialData();
+      renderAdminProducts();
+      openProductEditor(rowIdx);
+      alert('相片已成功上載並同步！');
+    }
+  } finally {
+    input.disabled = false;
+  }
+}
+
+async function saveProductForm(e) {
+  e.preventDefault();
+  const btn = document.getElementById('saveProductBtn');
+  btn.disabled = true;
+  btn.textContent = '儲存中...';
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        type: 'save_product',
+        rowIndex: document.getElementById('editRowIndex').value,
+        treeId: document.getElementById('editTreeId').value,
+        englishName: document.getElementById('editName').value.trim(),
+        category: document.getElementById('editCategory').value,
+        heightCm: document.getElementById('editHeight').value.trim(),
+        craftingHours: document.getElementById('editHours').value.trim(),
+        priceHkd: document.getElementById('editPrice').value,
+        stock: document.getElementById('editStock').value,
+        status: document.getElementById('editStatus').value,
+        story: document.getElementById('editStory').value.trim(),
+        adminName: currentAdmin.name
+      })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      await fetchInitialData();
+      renderAdminProducts();
+      alert(`已儲存！內部編號：${data.treeId}\n現在可以直接在下方上傳這棵樹的各角度相片。`);
+      openProductEditor(data.rowIndex);
+    }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '💾 儲存聖誕樹資料';
+  }
+}
+
+/* 後台訂單與包網實拍管理 */
+async function loadAdminOrders() {
+  const box = document.getElementById('adminOrderList');
+  box.innerHTML = '載入訂單中...';
+  const res = await fetch(`${API_URL}?action=admin_orders`);
+  const data = await res.json();
+  const orders = data.orders || [];
+  box.innerHTML = orders.map(o => `
+    <div class="admin-item-card" style="flex-direction:column; align-items:stretch;">
+      <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+        <strong>${o.orderId} • ${o.customerName} (${o.phone})</strong>
+        <span class="badge">${o.orderStatus}</span>
+      </div>
+      <div class="sub-text" style="margin:6px 0;">
+        項目：${o.items} | 總額：HK$${o.totalAmount} (${o.paymentMethod})<br>
+        順豐：${o.sfMethod} - ${o.sfAddress} ${o.note ? `| 備註：${o.note}` : ''}
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        ${o.paymentProofUrl ? `<a href="${o.paymentProofUrl}" target="_blank" class="btn-outline btn-sm">查看入數紙</a>` : ''}
+        <select id="st_${o._row}" style="padding:6px; border-radius:6px;">
+          ${['待核對付款', '已確認付款(準備包裝)', '已包網待寄出', '已寄出', '已取消'].map(s => `<option value="${s}" ${o.orderStatus === s ? 'selected' : ''}>${s}</option>`).join('')}
+        </select>
+        <input type="text" id="sf_${o._row}" value="${o.sfTrackingNo || ''}" placeholder="輸入順豐運單號" style="padding:6px; border-radius:6px; border:1px solid #ccc;">
+        <label class="btn-outline btn-sm" style="cursor:pointer;">
+          📷 上傳包網相
+          <input type="file" accept="image/*" class="hidden" onchange="uploadPackedPhoto(this, ${o._row}, '${o.orderId}')">
+        </label>
+        <button class="btn-primary btn-sm" onclick="saveOrderRow(${o._row})">更新訂單</button>
+      </div>
+    </div>
+  `).join('') || '<p>暫無訂單</p>';
+}
+
+async function uploadPackedPhoto(input, rowIdx, orderId) {
+  const file = input.files[0];
+  if (!file) return;
+  const b64 = await compressImageFile(file, 1200);
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    body: JSON.stringify({
+      type: 'upload_tree_photo',
+      sheetName: 'Orders',
+      rowIndex: rowIdx,
+      colIndex: 14,
+      treeId: orderId,
+      slotKey: 'Packed',
+      mimeType: 'image/jpeg',
+      base64Data: b64
+    })
+  });
+  const data = await res.json();
+  if (data.ok) { alert('包網實拍相片已上傳！客人現在可以在查詢訂單看到。'); loadAdminOrders(); }
+}
+
+async function saveOrderRow(rowIdx) {
+  await fetch(API_URL, {
+    method: 'POST',
+    body: JSON.stringify({
+      type: 'update_order',
+      rowIndex: rowIdx,
+      orderStatus: document.getElementById(`st_${rowIdx}`).value,
+      sfTrackingNo: document.getElementById(`sf_${rowIdx}`).value.trim(),
+      adminName: currentAdmin.name
+    })
+  });
+  alert('訂單進度已更新！');
+  loadAdminOrders();
+}
+
+/* 後台動態修改網站名稱、分類與公告 */
+function renderAdminSettingsForm() {
+  const fields = [
+    ['Store_Name_ZH', '網站中文名稱'],
+    ['Store_Name_EN', '網站英文名稱'],
+    ['Categories', '風格分類（用英文逗號分隔）'],
+    ['Show_Notice', '顯示頂部公告（填 是 或 否）'],
+    ['Notice_Text', '公告內容'],
+    ['Hero_Title', '首頁主標題'],
+    ['Hero_Story', '首頁故事介紹'],
+    ['Show_Video', '顯示 YouTube 影片（填 是 或 否）'],
+    ['Youtube_URL', 'YouTube 影片網址'],
+    ['IG_URL', 'Instagram 連結'],
+    ['PayMe_Info', 'PayMe 收款說明'],
+    ['FPS_Info', '轉數快 FPS 收款說明'],
+    ['AlipayHK_Info', 'AlipayHK 收款說明']
+  ];
+  document.getElementById('adminSettingsForm').innerHTML = `
+    <h3>網站內容與分類設定（儲存後即時生效）</h3>
+    ${fields.map(([k, label]) => `
+      <div class="form-group">
+        <label>${label}</label>
+        <input type="text" id="set_${k}" value="${appSettings[k] || ''}">
+      </div>
+    `).join('')}
+    <button class="btn-primary full-width" onclick="saveAdminSettings()">儲存網站設定</button>
+  `;
+}
+
+async function saveAdminSettings() {
+  const updates = {};
+  document.querySelectorAll('[id^="set_"]').forEach(el => {
+    updates[el.id.replace('set_', '')] = el.value;
+  });
+  await fetch(API_URL, { method: 'POST', body: JSON.stringify({ type: 'save_settings', settings: updates }) });
+  await fetchInitialData();
+  alert('網站設定已儲存並即時更新！');
+}
+
+
+
