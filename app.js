@@ -1,6 +1,15 @@
 const API_URL = 'https://script.google.com/macros/s/AKfycbwJsYO8RXmqucLabjx6SMU-y1nn_9V-JzGO2ajfVYiAR86fPUwmGGxt0Ohv3x75lbAL/exec';
 const PLACEHOLDER_IMG = 'https://script.google.com/macros/s/AKfycbwJsYO8RXmqucLabjx6SMU-y1nn_9V-JzGO2ajfVYiAR86fPUwmGGxt0Ohv3x75lbAL/exec';
 
+async function postToApi(payload) {
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  });
+  return res.json();
+}
+
 let appSettings = {};
 let allProducts = [];
 let cart = JSON.parse(localStorage.getItem('pine_cart') || '[]');
@@ -652,6 +661,7 @@ function renderPhotoSlots(p) {
   `).join('');
 }
 
+
 async function uploadSlotPhoto(input, rowIdx, treeId, slotKey, colIdx) {
   const file = input.files[0];
   if (!file) return;
@@ -660,22 +670,17 @@ async function uploadSlotPhoto(input, rowIdx, treeId, slotKey, colIdx) {
   slotBox.innerHTML = '<div style="padding:30px 0;color:#2d5a27;font-weight:bold;">⏳ 壓縮並上載中...</div>';
 
   try {
-    const b64 = await compressImageFile(file, 1000);
-    const res = await fetch(API_URL, {
-      method: 'POST',
-      redirect: 'follow',
-      body: JSON.stringify({
-        type: 'upload_tree_photo',
-        rowIndex: rowIdx,
-        colIndex: colIdx,
-        treeId,
-        slotKey,
-        mimeType: 'image/jpeg',
-        base64Data: b64,
-        adminName: currentAdmin ? currentAdmin.name : 'Admin'
-      })
+    const b64 = await compressImageFile(file, 800);
+    const data = await postToApi({
+      type: 'upload_tree_photo',
+      rowIndex: rowIdx,
+      colIndex: colIdx,
+      treeId,
+      slotKey,
+      mimeType: 'image/jpeg',
+      base64Data: b64,
+      adminName: currentAdmin ? currentAdmin.name : 'Admin'
     });
-    const data = await res.json();
     if (data.ok) {
       await fetchInitialData();
       renderAdminProducts();
@@ -685,10 +690,11 @@ async function uploadSlotPhoto(input, rowIdx, treeId, slotKey, colIdx) {
       throw new Error(data.error || '上載失敗');
     }
   } catch (err) {
-    alert('❌ 上載失敗：' + err.message + '\n請確認 Apps Script 已重新部署為「所有人」可存取。');
+    alert('❌ 上載失敗：' + err.message);
     slotBox.innerHTML = origHtml;
   }
 }
+
 
 async function saveProductForm(e) {
   e.preventDefault();
