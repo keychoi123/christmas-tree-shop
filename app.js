@@ -1,5 +1,5 @@
 const API_URL = 'https://script.google.com/macros/s/AKfycbwJsYO8RXmqucLabjx6SMU-y1nn_9V-JzGO2ajfVYiAR86fPUwmGGxt0Ohv3x75lbAL/exec';
-const PLACEHOLDER_IMG = 'https://script.google.com/macros/s/AKfycbwJsYO8RXmqucLabjx6SMU-y1nn_9V-JzGO2ajfVYiAR86fPUwmGGxt0Ohv3x75lbAL/exec';
+const PLACEHOLDER_IMG = 'https://' + 'placehold.co' + '/600x600/f4f1ea/2d5a27?text=Little+Pine';
 
 async function postToApi(payload) {
   try {
@@ -85,7 +85,7 @@ function applySettings() {
 
 function toYoutubeEmbed(url) {
   const match = String(url).match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([^&?]+)/);
-  return match ? `https://youtube.com{match[1]}` : '';
+  return match ? 'https://www.' + 'youtube.com' + '/embed/' + match[1] : '';
 }
 
 function getCategoryList() {
