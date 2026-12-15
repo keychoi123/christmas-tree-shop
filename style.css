@@ -435,3 +435,50 @@ body {
 .footer-inner { display: flex; justify-content: space-between; align-items: center; }
 .admin-entry-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 0.84rem; }
 
+/* 手機端詳情彈窗完美自適應修正 */
+html, body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+.modal {
+  padding: 10px;
+}
+
+.modal-content {
+  width: 100%;
+  max-width: 860px;
+  padding: 16px;
+  overflow-x: hidden;
+}
+
+.detail-layout, .viewer-column, .info-column {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.angle-viewer {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+}
+
+.angle-viewer img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain; /* 完整顯示整棵聖誕樹，絕不裁切邊緣 */
+}
+
+.angle-hint {
+  white-space: normal;
+  text-align: center;
+  width: 90%;
+  font-size: 0.72rem;
+  line-height: 1.3;
+}
+
+.detail-thumbs {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+
