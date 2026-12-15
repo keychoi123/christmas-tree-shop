@@ -17,7 +17,7 @@ async function postToApi(payload) {
       body: JSON.stringify(payload)
     });
     // 等待 2.5 秒讓 Google Sheets 與 Drive 完成寫入
-    await new Promise(r => setTimeout(r, 2500));
+    await new Promise(r => setTimeout(r, 4000));
     return { ok: true, fallback: true };
   }
 }
