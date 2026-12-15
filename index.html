@@ -263,9 +263,15 @@
             </select>
           </div>
           <div class="form-group">
-            <label>給森林之家的備註（選填）</label>
-            <input type="text" id="custNote" placeholder="例如：送禮用途、希望寫的祝福語等">
+            <label>✨ 附送 LED 燈飾選擇（每棵均免費附送一組）*</label>
+            <select id="custNote" required>
+              <option value="燈飾：暖黃光">✨ 暖黃光（溫暖溫馨聖誕氛圍）</option>
+              <option value="燈飾：夢幻幻彩">🌈 夢幻幻彩（繽紛節日閃爍感）</option>
+              <option value="燈飾：不需要燈飾">🌲 不需要燈飾（保留純粹毛冷質感）</option>
+            </select>
+            <div style="font-size:0.78rem; color:#6e6a66; margin-top:4px;">💡 如一次認領超過一棵聖誕樹，預設全部配搭同一款燈光。</div>
           </div>
+
           <button type="submit" id="submitOrderBtn" class="btn-primary full-width">確認認領並前往付款 →</button>
         </form>
       </div>
