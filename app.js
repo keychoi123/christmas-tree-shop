@@ -379,7 +379,7 @@ function renderPaymentInfo(methodOverride) {
   `;
 }
 
-function compressImageFile(file, maxWidth = 1200) {
+function compressImageFile(file, maxWidth = 1000) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = e => {
@@ -390,7 +390,7 @@ function compressImageFile(file, maxWidth = 1200) {
         if (w > maxWidth) { h = Math.round(h * (maxWidth / w)); w = maxWidth; }
         canvas.width = w; canvas.height = h;
         canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
         resolve(dataUrl.split(',')[1]);
       };
       img.onerror = reject;
@@ -655,11 +655,15 @@ function renderPhotoSlots(p) {
 async function uploadSlotPhoto(input, rowIdx, treeId, slotKey, colIdx) {
   const file = input.files[0];
   if (!file) return;
-  input.disabled = true;
+  const slotBox = input.parentElement;
+  const origHtml = slotBox.innerHTML;
+  slotBox.innerHTML = '<div style="padding:30px 0;color:#2d5a27;font-weight:bold;">⏳ 壓縮並上載中...</div>';
+
   try {
-    const b64 = await compressImageFile(file, 1200);
+    const b64 = await compressImageFile(file, 1000);
     const res = await fetch(API_URL, {
       method: 'POST',
+      redirect: 'follow',
       body: JSON.stringify({
         type: 'upload_tree_photo',
         rowIndex: rowIdx,
@@ -668,7 +672,7 @@ async function uploadSlotPhoto(input, rowIdx, treeId, slotKey, colIdx) {
         slotKey,
         mimeType: 'image/jpeg',
         base64Data: b64,
-        adminName: currentAdmin.name
+        adminName: currentAdmin ? currentAdmin.name : 'Admin'
       })
     });
     const data = await res.json();
@@ -676,10 +680,13 @@ async function uploadSlotPhoto(input, rowIdx, treeId, slotKey, colIdx) {
       await fetchInitialData();
       renderAdminProducts();
       openProductEditor(rowIdx);
-      alert('相片已成功上載並同步！');
+      alert('✅ 相片已成功拍照上載！');
+    } else {
+      throw new Error(data.error || '上載失敗');
     }
-  } finally {
-    input.disabled = false;
+  } catch (err) {
+    alert('❌ 上載失敗：' + err.message + '\n請確認 Apps Script 已重新部署為「所有人」可存取。');
+    slotBox.innerHTML = origHtml;
   }
 }
 
