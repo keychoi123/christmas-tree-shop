@@ -1,5 +1,5 @@
-const API_URL = 'https://google.com';
-const PLACEHOLDER_IMG = 'https://placehold.co';
+const API_URL = 'https://script.google.com/macros/s/AKfycbwJsYO8RXmqucLabjx6SMU-y1nn_9V-JzGO2ajfVYiAR86fPUwmGGxt0Ohv3x75lbAL/exec';
+const PLACEHOLDER_IMG = 'https://script.google.com/macros/s/AKfycbwJsYO8RXmqucLabjx6SMU-y1nn_9V-JzGO2ajfVYiAR86fPUwmGGxt0Ohv3x75lbAL/exec';
 
 let appSettings = {};
 let allProducts = [];
@@ -332,7 +332,6 @@ function renderCart() {
   document.getElementById('cartTotal').textContent = total;
 }
 
-function updateSfPlaceholder() {
 const SF_URLS = {
   '順豐智能櫃': 'https://hk.sf-express.com/hk/tc/more/sf-locker',
   '順豐站': 'https://sf-express.com',
