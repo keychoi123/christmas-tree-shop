@@ -481,4 +481,28 @@ html, body {
   overflow-x: auto;
 }
 
+/* 5 張縮圖自適應一排完整顯示（多出細節圖自動換行） */
+.detail-thumbs {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+  width: 100%;
+  overflow: visible;
+}
+
+.detail-thumbs img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+
+.detail-thumbs img.active {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
 

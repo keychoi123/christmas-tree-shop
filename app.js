@@ -180,13 +180,21 @@ function openProductModal(rowIdx) {
   const mainIdx = currentAngles.findIndex(a => a.label === '正面');
   currentAngleIdx = mainIdx >= 0 ? mainIdx : 0;
 
-  updateAngleDisplay();
-
+  // 產生帶有角度標籤（左30°、正面等）的縮圖列
   const details = String(p.Detail_Images || '').split(',').map(s => s.trim()).filter(Boolean);
-  const allThumbs = [...currentAngles.map(a => a.url), ...details];
-  document.getElementById('detailThumbs').innerHTML = allThumbs.map((url, idx) =>
-    `<img src="${url}" onclick="setDirectImage('${url}', ${idx})" alt="縮圖">`
-  ).join('');
+  const allThumbItems = [
+    ...currentAngles.map(a => ({ label: a.label, url: a.url })),
+    ...details.map((url, i) => ({ label: `細節${i + 1}`, url }))
+  ];
+  document.getElementById('detailThumbs').innerHTML = allThumbItems.map((item, idx) => `
+    <div style="text-align:center;">
+      <img src="${item.url}" id="thumb_${idx}" onclick="setDirectImage('${item.url}', ${idx})" alt="${item.label}">
+      <div style="font-size:0.68rem; color:#6e6a66; margin-top:2px;">${item.label}</div>
+    </div>
+  `).join('');
+
+  // 更新大圖並同步亮起對應縮圖的綠色邊框
+  updateAngleDisplay();
 
   document.getElementById('modalCategory').textContent = p.Category || '';
   document.getElementById('modalName').textContent = p.English_Name;
@@ -214,7 +222,13 @@ function updateAngleDisplay() {
   document.getElementById('angleDots').innerHTML = currentAngles.map((_, i) =>
     `<span class="angle-dot ${i === currentAngleIdx ? 'active' : ''}"></span>`
   ).join('');
+
+  // 同步切換下方縮圖的綠色高亮邊框
+  document.querySelectorAll('.detail-thumbs img').forEach((el, i) => {
+    el.classList.toggle('active', i === currentAngleIdx);
+  });
 }
+
 
 function setDirectImage(url, idx) {
   document.getElementById('angleImg').src = url;
