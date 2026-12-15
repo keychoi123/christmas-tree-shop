@@ -334,8 +334,8 @@ function renderCart() {
 
 const SF_URLS = {
   '順豐智能櫃': 'https://hk.sf-express.com/hk/tc/more/sf-locker',
-  '順豐站': 'https://sf-express.com',
-  '順豐營業點': 'https://sf-express.com',
+  '順豐站': 'https://hk.sf-express.com/hk/tc/more/sf-store-address',
+  '順豐營業點': 'https://hk.sf-express.com/hk/tc/more/sf-service-partner-address',
   '工商或住宅地址': 'https://hk.sf-express.com/hk/tc/more/sf-locker'
 };
 
