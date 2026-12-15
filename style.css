@@ -506,3 +506,28 @@ html, body {
   box-shadow: 0 0 0 1px var(--primary);
 }
 
+/* 電腦與手機通用的左右切換箭頭按鈕 */
+.angle-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--primary-dark);
+  border: 1px solid var(--border);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 1.2rem;
+  font-weight: bold;
+  cursor: pointer;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+}
+.angle-nav-btn:hover { background: #fff; }
+.angle-prev { left: 10px; }
+.angle-next { right: 10px; }
+.angle-viewer img { -webkit-user-drag: none; user-select: none; }
+

@@ -243,8 +243,11 @@ function closeProductModal() {
 }
 
 /* 左右滑動切換角度 + 全螢幕雙指縮放 */
+/* 左右滑動切換角度（支援手機觸控 + 電腦滑鼠拖曳 + 左右箭頭按鈕）+ 全螢幕雙指縮放 */
 function initSwipeAndZoom() {
   const viewer = document.getElementById('angleViewer');
+
+  // 1. 手機觸控左右滑動
   let startX = 0;
   viewer.addEventListener('touchstart', e => { startX = e.touches[0].clientX; }, { passive: true });
   viewer.addEventListener('touchend', e => {
@@ -256,6 +259,47 @@ function initSwipeAndZoom() {
     }
   });
 
+  // 2. 電腦滑鼠按住左右拖曳
+  let mouseStartX = 0, isDragging = false;
+  viewer.addEventListener('mousedown', e => {
+    isDragging = true;
+    mouseStartX = e.clientX;
+  });
+  window.addEventListener('mouseup', e => {
+    if (!isDragging) return;
+    isDragging = false;
+    const diff = e.clientX - mouseStartX;
+    if (Math.abs(diff) > 35 && currentAngles.length > 1) {
+      if (diff < 0 && currentAngleIdx < currentAngles.length - 1) currentAngleIdx++;
+      if (diff > 0 && currentAngleIdx > 0) currentAngleIdx--;
+      updateAngleDisplay();
+    }
+  });
+
+  // 3. 左右懸浮箭頭按鈕（‹ / ›）
+  if (!document.getElementById('anglePrevBtn')) {
+    const prevBtn = document.createElement('button');
+    prevBtn.id = 'anglePrevBtn';
+    prevBtn.className = 'angle-nav-btn angle-prev';
+    prevBtn.innerHTML = '‹';
+    prevBtn.onclick = e => {
+      e.stopPropagation();
+      if (currentAngleIdx > 0) { currentAngleIdx--; updateAngleDisplay(); }
+    };
+
+    const nextBtn = document.createElement('button');
+    nextBtn.id = 'angleNextBtn';
+    nextBtn.className = 'angle-nav-btn angle-next';
+    nextBtn.innerHTML = '›';
+    nextBtn.onclick = e => {
+      e.stopPropagation();
+      if (currentAngleIdx < currentAngles.length - 1) { currentAngleIdx++; updateAngleDisplay(); }
+    };
+    viewer.appendChild(prevBtn);
+    viewer.appendChild(nextBtn);
+  }
+
+  // 4. 全螢幕雙指自由縮放
   const container = document.getElementById('zoomContainer');
   const img = document.getElementById('zoomImg');
   let scale = 1, initDist = 0, posX = 0, posY = 0, startPanX = 0, startPanY = 0;
