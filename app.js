@@ -880,6 +880,7 @@ async function saveOrderRow(rowIdx) {
 }
 
 /* 後台動態修改網站名稱、分類與公告 */
+/* 後台動態修改網站名稱、分類、收款說明與 QR Code 上傳 */
 function renderAdminSettingsForm() {
   const fields = [
     ['Store_Name_ZH', '網站中文名稱'],
@@ -892,10 +893,18 @@ function renderAdminSettingsForm() {
     ['Show_Video', '顯示 YouTube 影片（填 是 或 否）'],
     ['Youtube_URL', 'YouTube 影片網址'],
     ['IG_URL', 'Instagram 連結'],
+    ['Admin_Emails', '新訂單通知電郵（多位店主請用英文逗號分隔）'],
     ['PayMe_Info', 'PayMe 收款說明'],
     ['FPS_Info', '轉數快 FPS 收款說明'],
     ['AlipayHK_Info', 'AlipayHK 收款說明']
   ];
+
+  const qrSlots = [
+    { key: 'PayMe_QR_URL', label: 'PayMe 收款 QR Code' },
+    { key: 'FPS_QR_URL', label: '轉數快 FPS 收款 QR Code' },
+    { key: 'AlipayHK_QR_URL', label: 'AlipayHK 收款 QR Code' }
+  ];
+
   document.getElementById('adminSettingsForm').innerHTML = `
     <h3>網站內容與分類設定（儲存後即時生效）</h3>
     ${fields.map(([k, label]) => `
@@ -904,8 +913,52 @@ function renderAdminSettingsForm() {
         <input type="text" id="set_${k}" value="${appSettings[k] || ''}">
       </div>
     `).join('')}
-    <button class="btn-primary full-width" onclick="saveAdminSettings()">儲存網站設定</button>
+
+    <h3 style="margin:22px 0 10px;">收款二維碼 QR Code 上傳</h3>
+    <div class="photo-slots-grid">
+      ${qrSlots.map(q => `
+        <div class="photo-slot">
+          ${appSettings[q.key] ? `<img src="${appSettings[q.key]}">` : '<div style="height:90px;line-height:90px;color:#aaa;">未上載 QR</div>'}
+          <div><strong>${q.label}</strong></div>
+          <input type="file" accept="image/*" style="width:100%;margin-top:6px;font-size:0.75rem;" onchange="uploadQrPhoto(this, '${q.key}')">
+        </div>
+      `).join('')}
+    </div>
+
+    <button class="btn-primary full-width" onclick="saveAdminSettings()">💾 儲存網站設定</button>
   `;
+}
+
+async function uploadQrPhoto(input, settingKey) {
+  const file = input.files[0];
+  if (!file) return;
+  const slotBox = input.parentElement;
+  const origHtml = slotBox.innerHTML;
+  slotBox.innerHTML = '<div style="padding:30px 0;color:#2d5a27;font-weight:bold;">⏳ 上載 QR Code 中...</div>';
+
+  try {
+    const b64 = await compressImageFile(file, 800);
+    const data = await postToApi({
+      type: 'upload_tree_photo',
+      treeId: 'PAYMENT_QRS',
+      slotKey: settingKey,
+      mimeType: 'image/jpeg',
+      base64Data: b64
+    });
+
+    if (data.ok) {
+      // 如使用 fallback 模式，重新抓取最新設定；否則直接寫入對應的 QR 欄位
+      if (data.url) {
+        await postToApi({ type: 'save_settings', settings: { [settingKey]: data.url } });
+      }
+      await fetchInitialData();
+      renderAdminSettingsForm();
+      alert('✅ 收款 QR Code 已成功上載並更新！');
+    }
+  } catch (err) {
+    alert('❌ 上載失敗：' + err.message);
+    slotBox.innerHTML = origHtml;
+  }
 }
 
 async function saveAdminSettings() {
@@ -913,10 +966,11 @@ async function saveAdminSettings() {
   document.querySelectorAll('[id^="set_"]').forEach(el => {
     updates[el.id.replace('set_', '')] = el.value;
   });
-  await fetch(API_URL, { method: 'POST', body: JSON.stringify({ type: 'save_settings', settings: updates }) });
+  await postToApi({ type: 'save_settings', settings: updates });
   await fetchInitialData();
-  alert('網站設定已儲存並即時更新！');
+  alert('✅ 網站設定已儲存並即時更新！');
 }
+
 
 
 
