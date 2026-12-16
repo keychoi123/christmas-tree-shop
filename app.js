@@ -634,6 +634,14 @@ async function searchOrder() {
     <p><strong>目前進度：</strong><span class="badge">${o.orderStatus}</span></p>
     <p style="margin-top:8px;"><strong>認領項目：</strong><br>${String(o.items).replace(/\n/g, '<br>')}</p>
     <p style="margin-top:8px;"><strong>付款方式：</strong>${o.paymentMethod} ${o.paymentProofUrl ? '（✅ 已上傳付款截圖）' : '（⚠️ 尚未上傳付款截圖）'}</p>
+    ${o.paymentProofUrl ? `
+      <div style="margin-top:8px;">
+        <button type="button" class="btn-outline btn-sm" onclick="document.getElementById('trackProofBox').classList.toggle('hidden')">🖼️ 點擊查看 / 隱藏已上傳付款截圖</button>
+        <div id="trackProofBox" class="hidden" style="margin-top:8px;">
+          <img src="${o.paymentProofUrl}" class="packed-photo-preview" style="max-height:220px; cursor:zoom-in;" onclick="openZoomLightbox(this.src)">
+        </div>
+      </div>
+    ` : ''}
     <div style="margin-top:8px;">
       <label class="btn-outline btn-sm" style="cursor:pointer;">
         📸 ${o.paymentProofUrl ? '重新上傳付款截圖' : '補傳付款截圖'}
@@ -642,9 +650,10 @@ async function searchOrder() {
     </div>
     <p style="margin-top:10px;"><strong>順豐收件：</strong>${o.sfMethod} - ${o.sfAddress}</p>
     ${o.sfTrackingNo ? `<p style="margin-top:8px;"><strong>順豐運單號：</strong><code>${o.sfTrackingNo}</code></p>` : ''}
-    ${o.packedPhotoUrl ? `<div style="margin-top:12px;"><strong>📦 發貨前包網實拍：</strong><img src="${o.packedPhotoUrl}" class="packed-photo-preview" onclick="openZoomLightbox(this.src)"></div>` : '<p class="sub-text" style="margin-top:10px;">包裝完成後，包網實拍相片將會顯示於此處。</p>'}
+    ${o.packedPhotoUrl ? `<div style="margin-top:12px;"><strong>📦 發貨前包網實拍（點擊可放大）：</strong><img src="${o.packedPhotoUrl}" class="packed-photo-preview" style="cursor:zoom-in;" onclick="openZoomLightbox(this.src)"></div>` : '<p class="sub-text" style="margin-top:10px;">包裝完成後，包網實拍相片將會顯示於此處。</p>'}
   `;
 }
+
 
 async function reuploadOrderProof(input, rowIdx, orderId) {
   const file = input.files[0];
@@ -887,13 +896,48 @@ async function saveProductForm(e) {
 }
 
 /* 後台訂單與包網實拍管理 */
+let adminOrdersCache = [];
+let adminOrderFilter = 'active'; // 預設隱藏「已取消」訂單
+
 async function loadAdminOrders() {
   const box = document.getElementById('adminOrderList');
   box.innerHTML = '載入訂單中...';
   const res = await fetch(`${API_URL}?action=admin_orders`);
   const data = await res.json();
-  const orders = data.orders || [];
-  box.innerHTML = orders.map(o => `
+  adminOrdersCache = data.orders || [];
+  renderAdminOrdersList();
+}
+
+function setAdminOrderFilter(filterVal) {
+  adminOrderFilter = filterVal;
+  renderAdminOrdersList();
+}
+
+function renderAdminOrdersList() {
+  const box = document.getElementById('adminOrderList');
+  const filterBarHtml = `
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; align-items:center;">
+      <span style="font-size:0.88rem; font-weight:600;">篩選進度：</span>
+      <select onchange="setAdminOrderFilter(this.value)" style="padding:6px 10px; border-radius:8px; border:1px solid #d5cfc7;">
+        <option value="active" ${adminOrderFilter === 'active' ? 'selected' : ''}>進行中訂單（隱藏已取消）</option>
+        <option value="all" ${adminOrderFilter === 'all' ? 'selected' : ''}>全部訂單（含已取消）</option>
+        <option value="待核對付款" ${adminOrderFilter === '待核對付款' ? 'selected' : ''}>待核對付款</option>
+        <option value="已確認付款(準備包裝)" ${adminOrderFilter === '已確認付款(準備包裝)' ? 'selected' : ''}>已確認付款(準備包裝)</option>
+        <option value="已包網待寄出" ${adminOrderFilter === '已包網待寄出' ? 'selected' : ''}>已包網待寄出</option>
+        <option value="已寄出" ${adminOrderFilter === '已寄出' ? 'selected' : ''}>已寄出</option>
+        <option value="已取消" ${adminOrderFilter === '已取消' ? 'selected' : ''}>已取消</option>
+      </select>
+    </div>
+  `;
+
+  let list = adminOrdersCache;
+  if (adminOrderFilter === 'active') {
+    list = list.filter(o => o.orderStatus !== '已取消');
+  } else if (adminOrderFilter !== 'all') {
+    list = list.filter(o => o.orderStatus === adminOrderFilter);
+  }
+
+  const cardsHtml = list.map(o => `
     <div class="admin-item-card" style="flex-direction:column; align-items:stretch;">
       <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
         <strong>${o.orderId} • ${o.customerName} (${o.phone})</strong>
@@ -903,9 +947,26 @@ async function loadAdminOrders() {
         項目：${o.items} | 總額：HK$${o.totalAmount} (${o.paymentMethod})<br>
         順豐：${o.sfMethod} - ${o.sfAddress} ${o.note ? `| ${o.note}` : ''}
       </div>
+
+      <!-- 入數紙與包網實拍相縮圖預覽區 -->
+      ${(o.paymentProofUrl || o.packedPhotoUrl) ? `
+        <div style="display:flex; gap:14px; flex-wrap:wrap; margin:6px 0 10px; background:#faf8f5; padding:8px 12px; border-radius:8px; border:1px solid #e6e0d8;">
+          ${o.paymentProofUrl ? `
+            <div style="text-align:center;">
+              <img src="${o.paymentProofUrl}" style="width:68px; height:68px; object-fit:cover; border-radius:6px; border:1px solid #ccc; cursor:zoom-in;" onclick="openZoomLightbox(this.src)">
+              <div style="font-size:0.72rem; color:#6e6a66;">入數紙縮圖</div>
+            </div>
+          ` : ''}
+          ${o.packedPhotoUrl ? `
+            <div style="text-align:center;">
+              <img src="${o.packedPhotoUrl}" style="width:68px; height:68px; object-fit:cover; border-radius:6px; border:1px solid #2d5a27; cursor:zoom-in;" onclick="openZoomLightbox(this.src)">
+              <div style="font-size:0.72rem; color:#2d5a27; font-weight:600;">包網實拍縮圖</div>
+            </div>
+          ` : ''}
+        </div>
+      ` : ''}
+
       <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-        ${o.paymentProofUrl ? `<a href="${o.paymentProofUrl}" target="_blank" class="btn-outline btn-sm">查看入數紙</a>` : ''}
-        ${o.packedPhotoUrl ? `<a href="${o.packedPhotoUrl}" target="_blank" class="btn-outline btn-sm">查看包網相</a>` : ''}
         <select id="st_${o._row}" style="padding:6px; border-radius:6px;">
           ${['待核對付款', '已確認付款(準備包裝)', '已包網待寄出', '已寄出', '已取消'].map(s => `<option value="${s}" ${o.orderStatus === s ? 'selected' : ''}>${s}</option>`).join('')}
         </select>
@@ -922,63 +983,31 @@ async function loadAdminOrders() {
         <button class="btn-outline btn-sm" style="color:#b8332a; border-color:#b8332a;" onclick="deleteOrder(${o._row}, '${o.orderId}')">🗑️ 刪除</button>
       </div>
     </div>
-  `).join('') || '<p>暫無訂單</p>';
-}
+  `).join('') || '<p class="sub-text">此篩選條件下暫無訂單</p>';
 
-async function deleteOrder(rowIdx, orderId) {
-  if (!confirm(`⚠️ 確定要刪除訂單「${orderId}」嗎？\n\n此動作會同時刪除訂單紀錄及 Google Drive 內的相關相片！`)) {
-    return;
-  }
-  await postToApi({
-    type: 'delete_order',
-    rowIndex: rowIdx,
-    orderId: orderId
-  });
-  alert(`✅ 已成功刪除訂單 ${orderId}！`);
-  loadAdminOrders();
-}
-
-async function uploadPackedPhoto(input, rowIdx, orderId) {
-  const file = input.files[0];
-  if (!file) return;
-  const labelBox = input.parentElement;
-  const origText = labelBox.childNodes[0].textContent;
-  labelBox.childNodes[0].textContent = '⏳ 上載中... ';
-
-  try {
-    // 包網實拍相片自動加上 @everymore_group 浮水印
-    const b64 = await compressImageFile(file, 1000, true);
-    const data = await postToApi({
-      type: 'upload_tree_photo',
-      sheetName: 'Orders',
-      rowIndex: rowIdx,
-      colIndex: 14,
-      treeId: orderId,
-      slotKey: 'Packed',
-      mimeType: 'image/jpeg',
-      base64Data: b64,
-      adminName: currentAdmin ? currentAdmin.name : 'Admin'
-    });
-    if (data.ok) {
-      alert('✅ 包網實拍相片已上傳！客人現在可以在查詢訂單看到。');
-      loadAdminOrders();
-    }
-  } finally {
-    labelBox.childNodes[0].textContent = origText;
-  }
+  box.innerHTML = filterBarHtml + cardsHtml;
 }
 
 async function saveOrderRow(rowIdx) {
+  const newStatus = document.getElementById(`st_${rowIdx}`).value;
   await postToApi({
     type: 'update_order',
     rowIndex: rowIdx,
-    orderStatus: document.getElementById(`st_${rowIdx}`).value,
+    orderStatus: newStatus,
     sfTrackingNo: document.getElementById(`sf_${rowIdx}`).value.trim(),
     adminName: currentAdmin ? currentAdmin.name : 'Admin'
   });
-  alert('✅ 訂單進度與順豐單號已更新！');
+  // 若取消訂單，同步重新載入商品資料，讓樹立刻恢復上架
+  if (newStatus === '已取消') {
+    await fetchInitialData();
+    renderAdminProducts();
+    alert('✅ 訂單已取消，該棵聖誕樹已自動恢復為「上架中」狀態！');
+  } else {
+    alert('✅ 訂單進度與順豐單號已更新！');
+  }
   loadAdminOrders();
 }
+
 
 
 
