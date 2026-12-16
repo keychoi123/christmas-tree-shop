@@ -715,6 +715,8 @@ function closeProductEditor() {
 function renderPhotoSlots(p) {
   const zone = document.getElementById('photoUploadZone');
   zone.classList.remove('hidden');
+  document.getElementById('saveProductBtn').textContent = '✅ 完成並關閉視窗';
+
   const slots = [
     { key: 'Main_Image', label: '正面主圖', col: 10, url: p.Main_Image },
     { key: 'Left_30', label: '左 30 度', col: 11, url: p.Left_30 },
@@ -722,15 +724,24 @@ function renderPhotoSlots(p) {
     { key: 'Right_15', label: '右 15 度', col: 13, url: p.Right_15 },
     { key: 'Right_30', label: '右 30 度', col: 14, url: p.Right_30 }
   ];
+
   document.getElementById('photoSlotsGrid').innerHTML = slots.map(s => `
     <div class="photo-slot">
       ${s.url ? `<img src="${s.url}">` : '<div style="height:90px;line-height:90px;color:#aaa;">未上載</div>'}
-      <div><strong>${s.label}</strong></div>
-      <input type="file" accept="image/*" style="width:100%;margin-top:6px;font-size:0.75rem;" onchange="uploadSlotPhoto(this, ${p._row}, '${p.Tree_ID}', '${s.key}', ${s.col})">
+      <div style="margin-bottom:6px;"><strong>${s.label}</strong></div>
+      <div style="display:flex; flex-direction:column; gap:5px;">
+        <label class="btn-primary btn-sm" style="cursor:pointer; text-align:center; padding:5px 8px; font-size:0.78rem;">
+          📷 直接拍照
+          <input type="file" accept="image/*" capture="environment" class="hidden" onchange="uploadSlotPhoto(this, ${p._row}, '${p.Tree_ID}', '${s.key}', ${s.col})">
+        </label>
+        <label class="btn-outline btn-sm" style="cursor:pointer; text-align:center; padding:4px 8px; font-size:0.78rem;">
+          🖼️ 相簿選圖
+          <input type="file" accept="image/*" class="hidden" onchange="uploadSlotPhoto(this, ${p._row}, '${p.Tree_ID}', '${s.key}', ${s.col})">
+        </label>
+      </div>
     </div>
   `).join('');
 }
-
 
 async function uploadSlotPhoto(input, rowIdx, treeId, slotKey, colIdx) {
   const file = input.files[0];
@@ -765,22 +776,26 @@ async function uploadSlotPhoto(input, rowIdx, treeId, slotKey, colIdx) {
   }
 }
 
-
 async function saveProductForm(e) {
   e.preventDefault();
   const btn = document.getElementById('saveProductBtn');
+  const isNewCreation = !document.getElementById('editRowIndex').value;
   btn.disabled = true;
   btn.textContent = '儲存中...';
+
   try {
     const savedName = document.getElementById('editName').value.trim();
+    const rawHeight = document.getElementById('editHeight').value.trim();
+    const rawHours = document.getElementById('editHours').value.trim();
+
     const data = await postToApi({
       type: 'save_product',
       rowIndex: document.getElementById('editRowIndex').value,
       treeId: document.getElementById('editTreeId').value,
       englishName: savedName,
       category: document.getElementById('editCategory').value,
-      heightCm: document.getElementById('editHeight').value.trim() ? `${document.getElementById('editHeight').value.trim()}cm` : '',
-      craftingHours: document.getElementById('editHours').value.trim() ? `${document.getElementById('editHours').value.trim()} 小時` : '',
+      heightCm: rawHeight ? `${rawHeight}cm` : '',
+      craftingHours: rawHours ? `${rawHours} 小時` : '',
       priceHkd: document.getElementById('editPrice').value,
       stock: document.getElementById('editStock').value,
       status: document.getElementById('editStatus').value,
@@ -791,24 +806,29 @@ async function saveProductForm(e) {
     if (data.ok) {
       await fetchInitialData();
       renderAdminProducts();
-      const targetProd = data.rowIndex
-        ? allProducts.find(p => p._row == data.rowIndex)
-        : allProducts.slice().reverse().find(p => p.English_Name === savedName);
 
-      if (targetProd) {
-        alert(`已儲存！內部編號：${targetProd.Tree_ID}\n現在可以直接在下方上傳這棵樹的各角度相片。`);
-        openProductEditor(targetProd._row);
-      } else {
-        alert('已儲存聖誕樹資料！');
-        closeProductEditor();
+      if (isNewCreation) {
+        const targetProd = data.rowIndex
+          ? allProducts.find(p => p._row == data.rowIndex)
+          : allProducts.slice().reverse().find(p => p.English_Name === savedName);
+
+        if (targetProd) {
+          alert(`已建立 ${targetProd.Tree_ID}！現在可以直接點擊下方「📷 直接拍照」上傳相片。`);
+          openProductEditor(targetProd._row);
+          return;
+        }
       }
+
+      alert('✅ 聖誕樹資料已儲存！');
+      closeProductEditor();
     }
   } finally {
     btn.disabled = false;
-    btn.textContent = '💾 儲存聖誕樹資料';
+    if (!document.getElementById('editorModal').classList.contains('hidden')) {
+      btn.textContent = '✅ 完成並關閉視窗';
+    }
   }
 }
-
 
 /* 後台訂單與包網實拍管理 */
 async function loadAdminOrders() {
