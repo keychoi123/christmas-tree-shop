@@ -901,22 +901,41 @@ async function loadAdminOrders() {
       </div>
       <div class="sub-text" style="margin:6px 0;">
         項目：${o.items} | 總額：HK$${o.totalAmount} (${o.paymentMethod})<br>
-        順豐：${o.sfMethod} - ${o.sfAddress} ${o.note ? `| 備註：${o.note}` : ''}
+        順豐：${o.sfMethod} - ${o.sfAddress} ${o.note ? `| ${o.note}` : ''}
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
         ${o.paymentProofUrl ? `<a href="${o.paymentProofUrl}" target="_blank" class="btn-outline btn-sm">查看入數紙</a>` : ''}
+        ${o.packedPhotoUrl ? `<a href="${o.packedPhotoUrl}" target="_blank" class="btn-outline btn-sm">查看包網相</a>` : ''}
         <select id="st_${o._row}" style="padding:6px; border-radius:6px;">
           ${['待核對付款', '已確認付款(準備包裝)', '已包網待寄出', '已寄出', '已取消'].map(s => `<option value="${s}" ${o.orderStatus === s ? 'selected' : ''}>${s}</option>`).join('')}
         </select>
         <input type="text" id="sf_${o._row}" value="${o.sfTrackingNo || ''}" placeholder="輸入順豐運單號" style="padding:6px; border-radius:6px; border:1px solid #ccc;">
+        <label class="btn-primary btn-sm" style="cursor:pointer;">
+          📷 拍照包網相
+          <input type="file" accept="image/*" capture="environment" class="hidden" onchange="uploadPackedPhoto(this, ${o._row}, '${o.orderId}')">
+        </label>
         <label class="btn-outline btn-sm" style="cursor:pointer;">
-          📷 上傳包網相
+          🖼️ 相簿包網相
           <input type="file" accept="image/*" class="hidden" onchange="uploadPackedPhoto(this, ${o._row}, '${o.orderId}')">
         </label>
         <button class="btn-primary btn-sm" onclick="saveOrderRow(${o._row})">更新訂單</button>
+        <button class="btn-outline btn-sm" style="color:#b8332a; border-color:#b8332a;" onclick="deleteOrder(${o._row}, '${o.orderId}')">🗑️ 刪除</button>
       </div>
     </div>
   `).join('') || '<p>暫無訂單</p>';
+}
+
+async function deleteOrder(rowIdx, orderId) {
+  if (!confirm(`⚠️ 確定要刪除訂單「${orderId}」嗎？\n\n此動作會同時刪除訂單紀錄及 Google Drive 內的相關相片！`)) {
+    return;
+  }
+  await postToApi({
+    type: 'delete_order',
+    rowIndex: rowIdx,
+    orderId: orderId
+  });
+  alert(`✅ 已成功刪除訂單 ${orderId}！`);
+  loadAdminOrders();
 }
 
 async function uploadPackedPhoto(input, rowIdx, orderId) {
