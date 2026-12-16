@@ -960,7 +960,10 @@ async function saveOrderRow(rowIdx) {
 
 /* 後台動態修改網站名稱、分類與公告 */
 /* 後台動態修改網站名稱、分類、收款說明與 QR Code 上傳 */
+/* 後台動態修改網站名稱、分類、IG/YouTube 3 影片與公告 */
 function renderAdminSettingsForm() {
+  const existingUrls = String(appSettings.Youtube_URL || '').split(',').map(s => s.trim());
+
   const fields = [
     ['Store_Name_ZH', '網站中文名稱'],
     ['Store_Name_EN', '網站英文名稱'],
@@ -969,19 +972,14 @@ function renderAdminSettingsForm() {
     ['Notice_Text', '公告內容'],
     ['Hero_Title', '首頁主標題'],
     ['Hero_Story', '首頁故事介紹'],
-    ['Show_Video', '顯示 YouTube 影片（填 是 或 否）'],
-    ['Youtube_URL', 'YouTube 影片網址'],
-    ['IG_URL', 'Instagram 連結'],
-    ['Admin_Emails', '新訂單通知電郵（多位店主請用英文逗號分隔）'],
+    ['Show_Video', '是否顯示 IG / YouTube 精選影片（填 是 或 否）']
+  ];
+
+  const tailFields = [
+    ['IG_URL', 'Instagram 專頁連結'],
     ['PayMe_Info', 'PayMe 收款說明'],
     ['FPS_Info', '轉數快 FPS 收款說明'],
     ['AlipayHK_Info', 'AlipayHK 收款說明']
-  ];
-
-  const qrSlots = [
-    { key: 'PayMe_QR_URL', label: 'PayMe 收款 QR Code' },
-    { key: 'FPS_QR_URL', label: '轉數快 FPS 收款 QR Code' },
-    { key: 'AlipayHK_QR_URL', label: 'AlipayHK 收款 QR Code' }
   ];
 
   document.getElementById('adminSettingsForm').innerHTML = `
@@ -993,18 +991,30 @@ function renderAdminSettingsForm() {
       </div>
     `).join('')}
 
-    <h3 style="margin:22px 0 10px;">收款二維碼 QR Code 上傳</h3>
-    <div class="photo-slots-grid">
-      ${qrSlots.map(q => `
-        <div class="photo-slot">
-          ${appSettings[q.key] ? `<img src="${appSettings[q.key]}">` : '<div style="height:90px;line-height:90px;color:#aaa;">未上載 QR</div>'}
-          <div><strong>${q.label}</strong></div>
-          <input type="file" accept="image/*" style="width:100%;margin-top:6px;font-size:0.75rem;" onchange="uploadQrPhoto(this, '${q.key}')">
-        </div>
-      `).join('')}
+    <div style="background:#fbf6ee; border:1px solid #e5c384; padding:14px; border-radius:10px; margin-bottom:14px;">
+      <strong style="color:#234721;">🎬 首頁 IG Reels / YouTube 精選影片（最多 3 個，電腦版橫排顯示）</strong>
+      <div class="form-group" style="margin-top:8px;">
+        <label>影片 1 網址（貼上 IG Reels 或 YouTube 連結）</label>
+        <input type="text" id="vid_url_1" value="${existingUrls[0] || ''}" placeholder="https://instagram.com...">
+      </div>
+      <div class="form-group">
+        <label>影片 2 網址（選填）</label>
+        <input type="text" id="vid_url_2" value="${existingUrls[1] || ''}" placeholder="https://instagram.com...">
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label>影片 3 網址（選填）</label>
+        <input type="text" id="vid_url_3" value="${existingUrls[2] || ''}" placeholder="https://instagram.com...">
+      </div>
     </div>
 
-    <button class="btn-primary full-width" onclick="saveAdminSettings()">💾 儲存網站設定</button>
+    ${tailFields.map(([k, label]) => `
+      <div class="form-group">
+        <label>${label}</label>
+        <input type="text" id="set_${k}" value="${appSettings[k] || ''}">
+      </div>
+    `).join('')}
+
+    <button class="btn-primary full-width" onclick="saveAdminSettings()">儲存網站設定</button>
   `;
 }
 
@@ -1045,14 +1055,21 @@ async function saveAdminSettings() {
   document.querySelectorAll('[id^="set_"]').forEach(el => {
     updates[el.id.replace('set_', '')] = el.value;
   });
+
+  // 自動將 3 個影片欄位合併儲存，無需手動輸入逗號
+  const vUrls = [
+    document.getElementById('vid_url_1').value.trim(),
+    document.getElementById('vid_url_2').value.trim(),
+    document.getElementById('vid_url_3').value.trim()
+  ].filter(Boolean);
+  updates['Youtube_URL'] = vUrls.join(', ');
+
   await postToApi({ type: 'save_settings', settings: updates });
   await fetchInitialData();
   alert('✅ 網站設定已儲存並即時更新！');
-  // 自動切回「聖誕樹管理與上架」主畫面
+
   ['Products', 'Orders', 'Settings'].forEach(t => document.getElementById(`adminTab${t}`).classList.add('hidden'));
   document.querySelectorAll('.tab-btn').forEach((b, idx) => b.classList.toggle('active', idx === 0));
   document.getElementById('adminTabProducts').classList.remove('hidden');
 }
-
-
 
