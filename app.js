@@ -697,8 +697,8 @@ function openProductEditor(rowIdx = 0) {
     document.getElementById('editTreeId').value = p.Tree_ID;
     document.getElementById('editName').value = p.English_Name;
     document.getElementById('editCategory').value = p.Category;
-    document.getElementById('editHeight').value = p.Height_CM;
-    document.getElementById('editHours').value = p.Crafting_Hours;
+    document.getElementById('editHeight').value = String(p.Height_CM || '').replace(/[^0-9.]/g, '');
+    document.getElementById('editHours').value = String(p.Crafting_Hours || '').replace(/[^0-9.]/g, '');
     document.getElementById('editPrice').value = p.Price_HKD;
     document.getElementById('editStock').value = p.Stock;
     document.getElementById('editStatus').value = p.Status;
@@ -779,8 +779,8 @@ async function saveProductForm(e) {
       treeId: document.getElementById('editTreeId').value,
       englishName: savedName,
       category: document.getElementById('editCategory').value,
-      heightCm: document.getElementById('editHeight').value.trim(),
-      craftingHours: document.getElementById('editHours').value.trim(),
+      heightCm: document.getElementById('editHeight').value.trim() ? `${document.getElementById('editHeight').value.trim()}cm` : '',
+      craftingHours: document.getElementById('editHours').value.trim() ? `${document.getElementById('editHours').value.trim()} 小時` : '',
       priceHkd: document.getElementById('editPrice').value,
       stock: document.getElementById('editStock').value,
       status: document.getElementById('editStatus').value,
@@ -969,8 +969,11 @@ async function saveAdminSettings() {
   await postToApi({ type: 'save_settings', settings: updates });
   await fetchInitialData();
   alert('✅ 網站設定已儲存並即時更新！');
+  // 自動切回「聖誕樹管理與上架」主畫面
+  ['Products', 'Orders', 'Settings'].forEach(t => document.getElementById(`adminTab${t}`).classList.add('hidden'));
+  document.querySelectorAll('.tab-btn').forEach((b, idx) => b.classList.toggle('active', idx === 0));
+  document.getElementById('adminTabProducts').classList.remove('hidden');
 }
-
 
 
 

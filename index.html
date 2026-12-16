@@ -317,16 +317,24 @@
             <select id="editCategory" required></select>
           </div>
         </div>
+
         <div class="form-row">
           <div class="form-group">
-            <label>高度</label>
-            <input type="text" id="editHeight" placeholder="例如：22cm">
+            <label>高度（只需填數字）</label>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <input type="number" step="0.1" id="editHeight" placeholder="22">
+              <span style="font-weight:700; color:#6e6a66; white-space:nowrap;">cm</span>
+            </div>
           </div>
           <div class="form-group">
-            <label>製作時數</label>
-            <input type="text" id="editHours" placeholder="例如：7.5 小時">
+            <label>製作時數（只需填數字）</label>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <input type="number" step="0.5" id="editHours" placeholder="7.5">
+              <span style="font-weight:700; color:#6e6a66; white-space:nowrap;">小時</span>
+            </div>
           </div>
         </div>
+
         <div class="form-row">
           <div class="form-group">
             <label>售價 (HKD) *</label>
