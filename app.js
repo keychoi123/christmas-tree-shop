@@ -533,33 +533,43 @@ async function submitOrderStep1(e) {
     const itemsSummary = cart.map(i => `${i.English_Name} (${i.Tree_ID}) - HK$${i.Price_HKD}`).join('\n');
     const treeIds = cart.map(i => i.Tree_ID);
     const chosenPay = document.getElementById('paymentMethod').value;
+    const custPhone = document.getElementById('custPhone').value.trim();
 
-    const res = await fetch(API_URL, {
-      method: 'POST',
-      body: JSON.stringify({
-        type: 'create_order',
-        treeIds,
-        itemsSummary,
-        totalAmount,
-        customerName: document.getElementById('custName').value.trim(),
-        phone: document.getElementById('custPhone').value.trim(),
-        email: document.getElementById('custEmail').value.trim(),
-        sfMethod: document.getElementById('sfMethod').value,
-        sfAddress: document.getElementById('sfAddress').value.trim(),
-        paymentMethod: chosenPay,
-        note: document.getElementById('custNote').value.trim()
-      })
+    const result = await postToApi({
+      type: 'create_order',
+      treeIds,
+      itemsSummary,
+      totalAmount,
+      customerName: document.getElementById('custName').value.trim(),
+      phone: custPhone,
+      email: document.getElementById('custEmail').value.trim(),
+      sfMethod: document.getElementById('sfMethod').value,
+      sfAddress: document.getElementById('sfAddress').value.trim(),
+      paymentMethod: chosenPay,
+      note: document.getElementById('custNote').value.trim()
     });
-    const result = await res.json();
+
     if (result.ok) {
-      pendingOrderId = result.orderId;
-      pendingOrderRow = result.orderRow;
+      pendingOrderId = result.orderId || '';
+      pendingOrderRow = result.orderRow || 0;
+
+      // 如走進 no-cors 備援通道，自動向後端查詢剛剛建立的最新訂單編號
+      if (!pendingOrderId) {
+        const listRes = await fetch(`${API_URL}?action=admin_orders`);
+        const listData = await listRes.json();
+        const latest = (listData.orders || []).find(o => String(o.phone).trim() === custPhone);
+        if (latest) {
+          pendingOrderId = latest.orderId;
+          pendingOrderRow = latest._row;
+        }
+      }
+
       cart = [];
       localStorage.removeItem('pine_cart');
       updateCartBadge();
       await fetchInitialData();
 
-      document.getElementById('createdOrderId').textContent = pendingOrderId;
+      document.getElementById('createdOrderId').textContent = pendingOrderId || '已建立（請查收確認電郵）';
       renderPaymentInfo(chosenPay);
       document.getElementById('checkoutStep1').classList.add('hidden');
       document.getElementById('checkoutStep2').classList.remove('hidden');
@@ -579,21 +589,18 @@ async function uploadStep2Proof() {
   btn.disabled = true;
   btn.textContent = '正在上傳截圖...';
   try {
-    const b64 = await compressImageFile(file, 1000);
-    const res = await fetch(API_URL, {
-      method: 'POST',
-      body: JSON.stringify({
-        type: 'upload_tree_photo',
-        sheetName: 'Orders',
-        rowIndex: pendingOrderRow,
-        colIndex: 12,
-        treeId: pendingOrderId,
-        slotKey: 'PaymentProof',
-        mimeType: 'image/jpeg',
-        base64Data: b64
-      })
+    // 客人付款截圖不加品牌浮水印（第三個參數設為 false）
+    const b64 = await compressImageFile(file, 1000, false);
+    const data = await postToApi({
+      type: 'upload_tree_photo',
+      sheetName: 'Orders',
+      rowIndex: pendingOrderRow,
+      colIndex: 12,
+      treeId: pendingOrderId,
+      slotKey: 'PaymentProof',
+      mimeType: 'image/jpeg',
+      base64Data: b64
     });
-    const data = await res.json();
     if (data.ok) {
       alert('✅ 付款截圖已成功上傳！我們核對後會盡快為你包裝並上傳包網實拍相。');
       finishCheckoutAndTrack();
@@ -648,21 +655,17 @@ async function searchOrder() {
 async function reuploadOrderProof(input, rowIdx, orderId) {
   const file = input.files[0];
   if (!file) return;
-  const b64 = await compressImageFile(file, 1000);
-  const res = await fetch(API_URL, {
-    method: 'POST',
-    body: JSON.stringify({
-      type: 'upload_tree_photo',
-      sheetName: 'Orders',
-      rowIndex: rowIdx,
-      colIndex: 12,
-      treeId: orderId,
-      slotKey: 'PaymentProof',
-      mimeType: 'image/jpeg',
-      base64Data: b64
-    })
+  const b64 = await compressImageFile(file, 1000, false);
+  const data = await postToApi({
+    type: 'upload_tree_photo',
+    sheetName: 'Orders',
+    rowIndex: rowIdx,
+    colIndex: 12,
+    treeId: orderId,
+    slotKey: 'PaymentProof',
+    mimeType: 'image/jpeg',
+    base64Data: b64
   });
-  const data = await res.json();
   if (data.ok) { alert('✅ 付款截圖已成功上傳！'); searchOrder(); }
 }
 
@@ -925,10 +928,14 @@ async function loadAdminOrders() {
 async function uploadPackedPhoto(input, rowIdx, orderId) {
   const file = input.files[0];
   if (!file) return;
-  const b64 = await compressImageFile(file, 1200);
-  const res = await fetch(API_URL, {
-    method: 'POST',
-    body: JSON.stringify({
+  const labelBox = input.parentElement;
+  const origText = labelBox.childNodes[0].textContent;
+  labelBox.childNodes[0].textContent = '⏳ 上載中... ';
+
+  try {
+    // 包網實拍相片自動加上 @everymore_group 浮水印
+    const b64 = await compressImageFile(file, 1000, true);
+    const data = await postToApi({
       type: 'upload_tree_photo',
       sheetName: 'Orders',
       rowIndex: rowIdx,
@@ -936,27 +943,31 @@ async function uploadPackedPhoto(input, rowIdx, orderId) {
       treeId: orderId,
       slotKey: 'Packed',
       mimeType: 'image/jpeg',
-      base64Data: b64
-    })
-  });
-  const data = await res.json();
-  if (data.ok) { alert('包網實拍相片已上傳！客人現在可以在查詢訂單看到。'); loadAdminOrders(); }
+      base64Data: b64,
+      adminName: currentAdmin ? currentAdmin.name : 'Admin'
+    });
+    if (data.ok) {
+      alert('✅ 包網實拍相片已上傳！客人現在可以在查詢訂單看到。');
+      loadAdminOrders();
+    }
+  } finally {
+    labelBox.childNodes[0].textContent = origText;
+  }
 }
 
 async function saveOrderRow(rowIdx) {
-  await fetch(API_URL, {
-    method: 'POST',
-    body: JSON.stringify({
-      type: 'update_order',
-      rowIndex: rowIdx,
-      orderStatus: document.getElementById(`st_${rowIdx}`).value,
-      sfTrackingNo: document.getElementById(`sf_${rowIdx}`).value.trim(),
-      adminName: currentAdmin.name
-    })
+  await postToApi({
+    type: 'update_order',
+    rowIndex: rowIdx,
+    orderStatus: document.getElementById(`st_${rowIdx}`).value,
+    sfTrackingNo: document.getElementById(`sf_${rowIdx}`).value.trim(),
+    adminName: currentAdmin ? currentAdmin.name : 'Admin'
   });
-  alert('訂單進度已更新！');
+  alert('✅ 訂單進度與順豐單號已更新！');
   loadAdminOrders();
 }
+
+
 
 /* 後台動態修改網站名稱、分類與公告 */
 /* 後台動態修改網站名稱、分類、收款說明與 QR Code 上傳 */
