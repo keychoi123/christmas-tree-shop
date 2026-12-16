@@ -686,6 +686,7 @@ function switchAdminTab(tab) {
   document.getElementById(`adminTab${tab.charAt(0).toUpperCase() + tab.slice(1)}`).classList.remove('hidden');
   if (tab === 'orders') loadAdminOrders();
 }
+
 function renderAdminProducts() {
   const box = document.getElementById('adminProductList');
   box.innerHTML = allProducts.map(p => `
@@ -697,9 +698,26 @@ function renderAdminProducts() {
           <div class="sub-text" style="margin:0;">${p.Category} | HK$${p.Price_HKD} | 庫存: ${p.Stock}</div>
         </div>
       </div>
-      <button class="btn-outline btn-sm" onclick="openProductEditor(${p._row})">編輯 / 上傳相片</button>
+      <div style="display:flex; gap:8px;">
+        <button class="btn-outline btn-sm" onclick="openProductEditor(${p._row})">編輯 / 上傳相片</button>
+        <button class="btn-outline btn-sm" style="color:#b8332a; border-color:#b8332a;" onclick="deleteProduct(${p._row}, '${p.Tree_ID}', '${p.English_Name}')">🗑️ 刪除</button>
+      </div>
     </div>
   `).join('');
+}
+
+async function deleteProduct(rowIdx, treeId, name) {
+  if (!confirm(`⚠️ 確定要刪除「${treeId} (${name})」嗎？\n\n此動作會同時刪除 Google Sheets 資料及 Google Drive 內的相片資料夾！`)) {
+    return;
+  }
+  await postToApi({
+    type: 'delete_product',
+    rowIndex: rowIdx,
+    treeId: treeId
+  });
+  await fetchInitialData();
+  renderAdminProducts();
+  alert(`✅ 已成功刪除 ${treeId} (${name}) 及相關相片！`);
 }
 
 function openProductEditor(rowIdx = 0) {
