@@ -72,21 +72,40 @@ function applySettings() {
   if (appSettings.IG_URL) document.getElementById('igLinkBtn').href = appSettings.IG_URL;
 
   if (appSettings.Show_Video === '是' && appSettings.Youtube_URL) {
-    const embedUrl = toYoutubeEmbed(appSettings.Youtube_URL);
-    if (embedUrl) {
-      document.getElementById('youtubeFrame').src = embedUrl;
-      document.getElementById('videoSection').classList.remove('hidden');
-    }
+    renderVideoGallery(appSettings.Youtube_URL);
   } else {
     document.getElementById('videoSection').classList.add('hidden');
   }
   renderPaymentInfo();
 }
 
-function toYoutubeEmbed(url) {
-  const match = String(url).match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([^&?]+)/);
-  return match ? 'https://www.' + 'youtube.com' + '/embed/' + match[1] : '';
+function renderVideoGallery(rawUrls) {
+  const urls = String(rawUrls).split(',').map(s => s.trim()).filter(Boolean);
+  const cardsHtml = urls.map(u => {
+    // 1. 自動辨識 Instagram Reels 或貼文網址
+    const igMatch = u.match(/instagram\.com\/(reel|reels|p)\/([A-Za-z0-9_-]+)/);
+    if (igMatch) {
+      const postType = igMatch[1] === 'reels' ? 'reel' : igMatch[1];
+      const embedSrc = 'https://www.' + 'instagram.com' + '/' + postType + '/' + igMatch[2] + '/embed/';
+      return `<div class="ig-reel-card"><iframe src="${embedSrc}" scrolling="no" allowtransparency="true" allowfullscreen></iframe></div>`;
+    }
+    // 2. 自動辨識 YouTube 影片網址
+    const ytMatch = u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([^&?]+)/);
+    if (ytMatch) {
+      const embedSrc = 'https://www.' + 'youtube.com' + '/embed/' + ytMatch[1];
+      return `<div class="yt-video-card"><div class="video-wrapper"><iframe src="${embedSrc}" frameborder="0" allowfullscreen></iframe></div></div>`;
+    }
+    return '';
+  }).filter(Boolean).join('');
+
+  if (cardsHtml) {
+    document.getElementById('videoGallery').innerHTML = cardsHtml;
+    document.getElementById('videoSection').classList.remove('hidden');
+  } else {
+    document.getElementById('videoSection').classList.add('hidden');
+  }
 }
+
 
 function getCategoryList() {
   const raw = appSettings.Categories || '經典紅綠,雪白冬日,溫暖木系,夢幻粉彩';
