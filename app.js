@@ -675,18 +675,32 @@ async function reuploadOrderProof(input, rowIdx, orderId) {
 
 /* 4 位 Admin 後台登入與商品管理 */
 async function adminLogin() {
-  const pin = document.getElementById('adminPinInput').value.trim();
-  if (!pin) return;
-  const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ type: 'admin_login', pin }) });
-  const data = await res.json();
-  if (data.ok) {
-    currentAdmin = data.admin;
-    sessionStorage.setItem('pine_admin', JSON.stringify(currentAdmin));
-    showAdminPanel();
-  } else {
-    alert(data.error || 'PIN 碼錯誤');
+  const pinInput = document.getElementById('adminPinInput');
+  const pin = pinInput.value.trim();
+  if (!pin) { alert('請輸入 PIN 碼'); return; }
+
+  const btn = document.querySelector('#adminLoginBox button');
+  btn.disabled = true;
+  btn.textContent = '驗證 PIN 碼中...';
+
+  try {
+    const data = await postToApi({ type: 'admin_login', pin });
+    if (data.ok && data.admin) {
+      currentAdmin = data.admin;
+      sessionStorage.setItem('pine_admin', JSON.stringify(currentAdmin));
+      pinInput.value = '';
+      showAdminPanel();
+    } else {
+      alert(data.error || 'PIN 碼不正確，請重試');
+    }
+  } catch (err) {
+    alert('連線失敗，請稍後再試');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '登入後台';
   }
 }
+
 
 function adminLogout() {
   currentAdmin = null;
@@ -987,6 +1001,85 @@ function renderAdminOrdersList() {
 
   box.innerHTML = filterBarHtml + cardsHtml;
 }
+
+async function uploadPackedPhoto(input, rowIdx, orderId) {
+  const file = input.files[0];
+  if (!file) return;
+  const labelBox = input.parentElement;
+  const origText = labelBox.childNodes[0].textContent;
+  labelBox.childNodes[0].textContent = '⏳ 上載中... ';
+
+  try {
+    // 包網實拍相片自動加上 @everymore_group 浮水印
+    const b64 = await compressImageFile(file, 1000, true);
+    const data = await postToApi({
+      type: 'upload_tree_photo',
+      sheetName: 'Orders',
+      rowIndex: rowIdx,
+      colIndex: 14,
+      treeId: orderId,
+      slotKey: 'Packed',
+      mimeType: 'image/jpeg',
+      base64Data: b64,
+      adminName: currentAdmin ? currentAdmin.name : 'Admin'
+    });
+    if (data.ok) {
+      alert('✅ 包網實拍相片已上傳！客人現在可以在查詢訂單看到。');
+      loadAdminOrders();
+    }
+  } finally {
+    labelBox.childNodes[0].textContent = origText;
+  }
+}
+
+async function uploadPackedPhoto(input, rowIdx, orderId) {
+  const file = input.files[0];
+  if (!file) return;
+  const labelBox = input.parentElement;
+  const origText = labelBox.childNodes[0].textContent;
+  labelBox.childNodes[0].textContent = '⏳ 上載中... ';
+
+  try {
+    const b64 = await compressImageFile(file, 1000, true);
+    const data = await postToApi({
+      type: 'upload_tree_photo',
+      sheetName: 'Orders',
+      rowIndex: rowIdx,
+      colIndex: 14,
+      treeId: orderId,
+      slotKey: 'Packed',
+      mimeType: 'image/jpeg',
+      base64Data: b64,
+      adminName: currentAdmin ? currentAdmin.name : 'Admin'
+    });
+    if (data.ok) {
+      alert('✅ 包網實拍相片已上傳！客人現在可以在查詢訂單看到。');
+      loadAdminOrders();
+    }
+  } finally {
+    labelBox.childNodes[0].textContent = origText;
+  }
+}
+
+async function deleteOrder(rowIdx, orderId) {
+  if (!confirm(`⚠️ 確定要刪除訂單「${orderId}」嗎？\n\n此動作會同時刪除訂單紀錄及 Google Drive 內的相關相片！`)) {
+    return;
+  }
+  const data = await postToApi({
+    type: 'delete_order',
+    rowIndex: rowIdx,
+    orderId: orderId
+  });
+  if (data.ok) {
+    alert(`✅ 已成功刪除訂單 ${orderId}！`);
+    await loadAdminOrders();
+  } else {
+    alert('❌ 刪除失敗：' + (data.error || '請確認 Apps Script 已發布最新版本'));
+  }
+}
+
+
+
 
 async function saveOrderRow(rowIdx) {
   const newStatus = document.getElementById(`st_${rowIdx}`).value;
