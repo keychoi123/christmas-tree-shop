@@ -531,3 +531,99 @@ html, body {
 .angle-next { right: 10px; }
 .angle-viewer img { -webkit-user-drag: none; user-select: none; }
 
+/* === 冬日溫暖聖誕氛圍主題升級 === */
+:root {
+  --bg: #fbf6ee;
+  --surface: #fffdf9;
+  --primary: #234721;
+  --primary-dark: #183316;
+  --accent: #b8332a;
+  --gold: #c88a2b;
+  --border: #eadfce;
+}
+
+body {
+  background-color: #fbf6ee;
+  background-image: radial-gradient(#e6d7c3 0.7px, transparent 0.7px);
+  background-size: 22px 22px;
+}
+
+/* 頂部節日公告欄：漿果紅配暖金字 */
+.notice-bar {
+  background: linear-gradient(90deg, #9e2a22 0%, #c0392b 50%, #9e2a22 100%);
+  color: #fff8eb;
+  letter-spacing: 0.5px;
+  border-bottom: 2px solid #e0b25c;
+}
+
+/* 首頁主視覺：壁爐暖光漸層 + 輕柔飄雪動畫 */
+.hero {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 30%, #fff7e6 0%, #f5ebd9 65%, #ebdec8 100%);
+  border-bottom: 2px solid #e6d5bc;
+  padding: 72px 0 64px;
+}
+
+.hero::before {
+  content: "❄  ✨  ❄  ✨  ❄  ✨  ❄";
+  position: absolute;
+  top: 14px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 1.1rem;
+  color: rgba(200, 138, 43, 0.35);
+  letter-spacing: 28px;
+  animation: gentleFloat 6s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes gentleFloat {
+  0% { transform: translateY(0px); opacity: 0.45; }
+  100% { transform: translateY(10px); opacity: 0.85; }
+}
+
+.hero .badge {
+  background: #fff3d6;
+  color: #8c5811;
+  border: 1px solid #e5c384;
+  box-shadow: 0 2px 8px rgba(200, 138, 43, 0.12);
+}
+
+.hero h1 {
+  color: #1f3d1d;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+/* 聖誕樹卡片：暖光邊框與溫馨質感 */
+.product-card {
+  background: #fffdf9;
+  border: 1px solid #e8dccb;
+  box-shadow: 0 6px 18px rgba(139, 108, 66, 0.06);
+}
+
+.product-card:hover {
+  border-color: #d4a359;
+  box-shadow: 0 12px 28px rgba(184, 134, 11, 0.14);
+}
+
+.card-img-wrap {
+  background: radial-gradient(circle, #fffdf8 0%, #f2e8d9 100%);
+}
+
+.btn-primary {
+  background: linear-gradient(180deg, #2b5728 0%, #1e3f1c 100%);
+  box-shadow: 0 4px 12px rgba(35, 71, 33, 0.22);
+}
+
+.cart-btn {
+  background: #b8332a;
+  box-shadow: 0 3px 10px rgba(184, 51, 42, 0.25);
+}
+
+.feature-card {
+  background: #fffdf9;
+  border: 1px solid #e8dccb;
+  box-shadow: 0 4px 14px rgba(139, 108, 66, 0.05);
+}
