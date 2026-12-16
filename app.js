@@ -1099,9 +1099,8 @@ async function uploadPackedPhoto(input, rowIdx, orderId, slotKey = 'Packed_Box')
   }
 }
 
-
 async function deleteOrder(rowIdx, orderId) {
-  if (!confirm(`⚠️ 確定要刪除訂單「${orderId}」嗎？\n\n此動作會同時刪除訂單紀錄及 Google Drive 內的相關相片！`)) {
+  if (!confirm(`⚠️ 確定要刪除訂單「${orderId}」嗎？\n\n此動作會刪除訂單紀錄及相關相片，並自動將該訂單的聖誕樹恢復為「上架中」！`)) {
     return;
   }
   const data = await postToApi({
@@ -1110,14 +1109,14 @@ async function deleteOrder(rowIdx, orderId) {
     orderId: orderId
   });
   if (data.ok) {
-    alert(`✅ 已成功刪除訂單 ${orderId}！`);
+    await fetchInitialData();
+    renderAdminProducts();
+    alert(`✅ 已成功刪除訂單 ${orderId}，相關聖誕樹已自動恢復上架！`);
     await loadAdminOrders();
   } else {
     alert('❌ 刪除失敗：' + (data.error || '請確認 Apps Script 已發布最新版本'));
   }
 }
-
-
 
 
 async function saveOrderRow(rowIdx) {
