@@ -627,3 +627,27 @@ body {
   border: 1px solid #e8dccb;
   box-shadow: 0 4px 14px rgba(139, 108, 66, 0.05);
 }
+
+/* === 聖誕樹直向完整比例展示（不裁切樹頂與底座） === */
+.card-img-wrap {
+  aspect-ratio: 3 / 4; /* 配合手機直度拍照比例，完整呈現整棵聖誕樹 */
+}
+
+.card-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain; /* 確保整棵樹 100% 完整顯示在框內 */
+  padding: 6px;
+}
+
+.angle-viewer {
+  aspect-ratio: 3 / 4; /* 詳情大圖同步改為 3:4 直向展示框 */
+  max-height: 62vh;    /* 限制在手機螢幕高度的 62% 內，方便同時看到下方 5 張縮圖 */
+  margin: 0 auto;
+}
+
+.angle-viewer img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
