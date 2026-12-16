@@ -28,7 +28,16 @@ document.addEventListener('DOMContentLoaded', () => {
   updateCartBadge();
   initSwipeAndZoom();
   fetchInitialData();
+
+  // 支援從電郵按鈕直接跳轉至「查詢訂單」並自動填入訂單編號
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('view') === 'track') {
+    switchView('track');
+    const oid = params.get('orderId');
+    if (oid) document.getElementById('trackOrderId').value = oid;
+  }
 });
+
 
 async function fetchInitialData() {
   try {
@@ -413,15 +422,15 @@ function updateLightPreview() {
   const val = document.getElementById('custNote').value;
   const wrap = document.getElementById('lightPreviewBox');
   const img = document.getElementById('lightPreviewImg');
-  const cap = document.getElementById('lightPreviewCaption');
+  const title = document.getElementById('lightPreviewTitle');
 
   if (val.includes('暖黃光') && appSettings.Light_Warm_URL) {
+    title.textContent = '✨ 暖黃光亮燈效果參考';
     img.src = appSettings.Light_Warm_URL;
-    cap.textContent = '✨ 暖黃光亮燈效果參考（點擊可放大）';
     wrap.classList.remove('hidden');
   } else if (val.includes('夢幻幻彩') && appSettings.Light_Rainbow_URL) {
+    title.textContent = '🌈 夢幻幻彩亮燈效果參考';
     img.src = appSettings.Light_Rainbow_URL;
-    cap.textContent = '🌈 夢幻幻彩亮燈效果參考（點擊可放大）';
     wrap.classList.remove('hidden');
   } else {
     wrap.classList.add('hidden');
@@ -664,7 +673,7 @@ async function searchOrder() {
   box.innerHTML = `
     <h3>訂單編號：${o.orderId}</h3>
     <p><strong>目前進度：</strong><span class="badge">${o.orderStatus}</span></p>
-    <p style="margin-top:8px;"><strong>認領項目：</strong><br>${String(o.items).replace(/\n/g, '<br>')}</p>
+    <p style="margin-top:8px;"><strong>認領項目：</strong><br>${String(o.items).replace(/\s*\(TREE-\d+\)/g, '').replace(/\n/g, '<br>')}</p>
     <p style="margin-top:8px;"><strong>付款方式：</strong>${o.paymentMethod} ${o.paymentProofUrl ? '（✅ 已上傳付款截圖）' : '（⚠️ 尚未上傳付款截圖）'}</p>
     ${o.paymentProofUrl ? `
       <div style="margin-top:8px;">

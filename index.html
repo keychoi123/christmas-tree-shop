@@ -117,6 +117,10 @@
         </div>
         <button class="btn-primary full-width" onclick="searchOrder()">查詢進度</button>
         <div id="trackResult" class="track-result hidden"></div>
+        <div style="margin-top:20px; padding-top:14px; border-top:1px dashed #e6e0d8; font-size:0.85rem; color:#6e6a66; text-align:center;">
+          如有任何訂單查詢或需要協助，歡迎電郵聯絡我們：<br>
+          <a href="mailto:everymore.gp@gmail.com" style="color:#234721; font-weight:600;">everymore.gp@gmail.com</a>
+        </div>
       </div>
     </div>
   </main>
@@ -260,12 +264,14 @@
               <option value="AlipayHK">AlipayHK 香港支付寶</option>
             </select>
           </div>
-          <!-- 免費附送禮盒預覽區 -->
-          <div id="giftBoxPreviewBox" class="payment-info-box hidden" style="background:#fbf6ee; border-color:#e5c384; margin-bottom:14px;">
-            <strong style="color:#234721;">🎁 每棵聖誕樹均免費附送專屬包裝禮盒</strong>
-            <img id="giftBoxPreviewImg" src="" alt="附送禮盒" style="max-height:160px; border-radius:8px; margin-top:8px; cursor:zoom-in;" onclick="openZoomLightbox(this.src)">
+          <!-- 免費附送禮盒預覽區（統一樣式） -->
+          <div id="giftBoxPreviewBox" class="hidden" style="background:#fbf6ee; border:1px solid #e5c384; border-radius:10px; padding:12px; margin-bottom:14px; text-align:center;">
+            <div style="font-weight:700; color:#234721; font-size:0.92rem;">🎁 每棵聖誕樹均免費附送專屬包裝禮盒</div>
+            <img id="giftBoxPreviewImg" src="" alt="附送禮盒" style="width:100%; max-width:220px; aspect-ratio:4/3; object-fit:cover; border-radius:8px; margin:8px auto 4px; display:block; border:1px solid #e6d5bc; cursor:zoom-in;" onclick="openZoomLightbox(this.src)">
+            <div style="font-size:0.76rem; color:#6e6a66;">點擊圖片可放大檢視細節</div>
           </div>
 
+          <!-- LED 燈飾選擇與即時參考圖（統一樣式） -->
           <div class="form-group">
             <label>✨ 附送 LED 燈飾選擇（每棵均免費附送一組）*</label>
             <select id="custNote" onchange="updateLightPreview()" required>
@@ -273,14 +279,13 @@
               <option value="燈飾：夢幻幻彩">🌈 夢幻幻彩（繽紛節日閃爍感）</option>
               <option value="燈飾：不需要燈飾">🌲 不需要燈飾（保留純粹毛冷質感）</option>
             </select>
-            <!-- 燈飾效果即時參考圖 -->
-            <div id="lightPreviewBox" class="hidden" style="margin-top:8px; background:#fff; padding:8px; border-radius:8px; border:1px solid #eadfce; text-align:center;">
-              <img id="lightPreviewImg" src="" alt="燈飾參考圖" style="max-height:160px; border-radius:6px; cursor:zoom-in;" onclick="openZoomLightbox(this.src)">
-              <div id="lightPreviewCaption" style="font-size:0.78rem; color:#6e6a66; margin-top:4px;"></div>
+            <div id="lightPreviewBox" class="hidden" style="background:#fbf6ee; border:1px solid #e5c384; border-radius:10px; padding:12px; margin-top:10px; text-align:center;">
+              <div id="lightPreviewTitle" style="font-weight:700; color:#234721; font-size:0.92rem;"></div>
+              <img id="lightPreviewImg" src="" alt="燈飾參考圖" style="width:100%; max-width:220px; aspect-ratio:4/3; object-fit:cover; border-radius:8px; margin:8px auto 4px; display:block; border:1px solid #e6d5bc; cursor:zoom-in;" onclick="openZoomLightbox(this.src)">
+              <div style="font-size:0.76rem; color:#6e6a66;">點擊圖片可放大檢視效果</div>
             </div>
-            <div style="font-size:0.78rem; color:#6e6a66; margin-top:4px;">💡 如一次認領超過一棵聖誕樹，預設全部配搭同一款燈光。</div>
+            <div style="font-size:0.78rem; color:#6e6a66; margin-top:6px;">💡 如一次認領超過一棵聖誕樹，預設全部配搭同一款燈光。</div>
           </div>
-
 
           <button type="submit" id="submitOrderBtn" class="btn-primary full-width">確認認領並前往付款 →</button>
         </form>
@@ -392,7 +397,11 @@
   <!-- 頁尾 -->
   <footer class="footer">
     <div class="container footer-inner">
-      <p>© <span id="footerStoreName">聖誕樹之家</span> • 每一針都是溫度</p>
+      <div>
+        <p>© <span id="footerStoreName">聖誕樹之家</span> • 每一針都是溫度</p>
+        <p style="font-size:0.82rem; margin-top:2px;">聯絡電郵：<a href="mailto:everymore.gp@gmail.com" style="color:var(--primary); text-decoration:none;">everymore.gp@gmail.com</a></p>
+      </div>
+
       <button class="admin-entry-btn" onclick="switchView('admin')">🌲 管理員後台</button>
     </div>
   </footer>
