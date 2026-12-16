@@ -394,8 +394,40 @@ function openCart() {
   document.getElementById('checkoutStep1').classList.remove('hidden');
   document.getElementById('checkoutStep2').classList.add('hidden');
   renderCart();
+  renderGiftAndLightPreviews();
   document.getElementById('cartModal').classList.remove('hidden');
 }
+
+function renderGiftAndLightPreviews() {
+  const boxWrap = document.getElementById('giftBoxPreviewBox');
+  if (appSettings.GiftBox_Photo_URL) {
+    document.getElementById('giftBoxPreviewImg').src = appSettings.GiftBox_Photo_URL;
+    boxWrap.classList.remove('hidden');
+  } else {
+    boxWrap.classList.add('hidden');
+  }
+  updateLightPreview();
+}
+
+function updateLightPreview() {
+  const val = document.getElementById('custNote').value;
+  const wrap = document.getElementById('lightPreviewBox');
+  const img = document.getElementById('lightPreviewImg');
+  const cap = document.getElementById('lightPreviewCaption');
+
+  if (val.includes('暖黃光') && appSettings.Light_Warm_URL) {
+    img.src = appSettings.Light_Warm_URL;
+    cap.textContent = '✨ 暖黃光亮燈效果參考（點擊可放大）';
+    wrap.classList.remove('hidden');
+  } else if (val.includes('夢幻幻彩') && appSettings.Light_Rainbow_URL) {
+    img.src = appSettings.Light_Rainbow_URL;
+    cap.textContent = '🌈 夢幻幻彩亮燈效果參考（點擊可放大）';
+    wrap.classList.remove('hidden');
+  } else {
+    wrap.classList.add('hidden');
+  }
+}
+
 
 function closeCart() {
   document.getElementById('cartModal').classList.add('hidden');
@@ -650,7 +682,24 @@ async function searchOrder() {
     </div>
     <p style="margin-top:10px;"><strong>順豐收件：</strong>${o.sfMethod} - ${o.sfAddress}</p>
     ${o.sfTrackingNo ? `<p style="margin-top:8px;"><strong>順豐運單號：</strong><code>${o.sfTrackingNo}</code></p>` : ''}
-    ${o.packedPhotoUrl ? `<div style="margin-top:12px;"><strong>📦 發貨前包網實拍（點擊可放大）：</strong><img src="${o.packedPhotoUrl}" class="packed-photo-preview" style="cursor:zoom-in;" onclick="openZoomLightbox(this.src)"></div>` : '<p class="sub-text" style="margin-top:10px;">包裝完成後，包網實拍相片將會顯示於此處。</p>'}
+${(() => {
+  const parts = String(o.packedPhotoUrl || '').split('|');
+  const boxUrl = parts[0] || '';
+  const bubbleUrl = parts[1] || '';
+  if (!boxUrl && !bubbleUrl) {
+    return '<p class="sub-text" style="margin-top:10px;">包裝完成後，入盒及泡泡紙保護實拍相片將會顯示於此處。</p>';
+  }
+  return `
+    <div style="margin-top:12px;">
+      <strong>📦 發貨前雙重保護實拍（點擊可放大）：</strong>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px;">
+        ${boxUrl ? `<div><img src="${boxUrl}" class="packed-photo-preview" style="margin-top:0; cursor:zoom-in;" onclick="openZoomLightbox(this.src)"><div style="font-size:0.78rem; text-align:center; color:#6e6a66;">1. 禮盒入盒實拍</div></div>` : ''}
+        ${bubbleUrl ? `<div><img src="${bubbleUrl}" class="packed-photo-preview" style="margin-top:0; cursor:zoom-in;" onclick="openZoomLightbox(this.src)"><div style="font-size:0.78rem; text-align:center; color:#6e6a66;">2. 泡泡紙防撞保護</div></div>` : ''}
+      </div>
+    </div>
+  `;
+})()}
+</strong><img src="${o.packedPhotoUrl}" class="packed-photo-preview" style="cursor:zoom-in;" onclick="openZoomLightbox(this.src)"></div>` : '<p class="sub-text" style="margin-top:10px;">包裝完成後，包網實拍相片將會顯示於此處。</p>'}
   `;
 }
 
@@ -951,7 +1000,11 @@ function renderAdminOrdersList() {
     list = list.filter(o => o.orderStatus === adminOrderFilter);
   }
 
-  const cardsHtml = list.map(o => `
+  const cardsHtml = list.map(o => {
+    const pParts = String(o.packedPhotoUrl || '').split('|');
+    const boxPhoto = pParts[0] || '';
+    const bubblePhoto = pParts[1] || '';
+    return `
     <div class="admin-item-card" style="flex-direction:column; align-items:stretch;">
       <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
         <strong>${o.orderId} • ${o.customerName} (${o.phone})</strong>
@@ -962,19 +1015,24 @@ function renderAdminOrdersList() {
         順豐：${o.sfMethod} - ${o.sfAddress} ${o.note ? `| ${o.note}` : ''}
       </div>
 
-      <!-- 入數紙與包網實拍相縮圖預覽區 -->
-      ${(o.paymentProofUrl || o.packedPhotoUrl) ? `
-        <div style="display:flex; gap:14px; flex-wrap:wrap; margin:6px 0 10px; background:#faf8f5; padding:8px 12px; border-radius:8px; border:1px solid #e6e0d8;">
+      ${(o.paymentProofUrl || boxPhoto || bubblePhoto) ? `
+        <div style="display:flex; gap:12px; flex-wrap:wrap; margin:6px 0 10px; background:#faf8f5; padding:8px 12px; border-radius:8px; border:1px solid #e6e0d8;">
           ${o.paymentProofUrl ? `
             <div style="text-align:center;">
               <img src="${o.paymentProofUrl}" style="width:68px; height:68px; object-fit:cover; border-radius:6px; border:1px solid #ccc; cursor:zoom-in;" onclick="openZoomLightbox(this.src)">
-              <div style="font-size:0.72rem; color:#6e6a66;">入數紙縮圖</div>
+              <div style="font-size:0.72rem; color:#6e6a66;">入數紙</div>
             </div>
           ` : ''}
-          ${o.packedPhotoUrl ? `
+          ${boxPhoto ? `
             <div style="text-align:center;">
-              <img src="${o.packedPhotoUrl}" style="width:68px; height:68px; object-fit:cover; border-radius:6px; border:1px solid #2d5a27; cursor:zoom-in;" onclick="openZoomLightbox(this.src)">
-              <div style="font-size:0.72rem; color:#2d5a27; font-weight:600;">包網實拍縮圖</div>
+              <img src="${boxPhoto}" style="width:68px; height:68px; object-fit:cover; border-radius:6px; border:1px solid #2d5a27; cursor:zoom-in;" onclick="openZoomLightbox(this.src)">
+              <div style="font-size:0.72rem; color:#2d5a27; font-weight:600;">1. 入盒相</div>
+            </div>
+          ` : ''}
+          ${bubblePhoto ? `
+            <div style="text-align:center;">
+              <img src="${bubblePhoto}" style="width:68px; height:68px; object-fit:cover; border-radius:6px; border:1px solid #2d5a27; cursor:zoom-in;" onclick="openZoomLightbox(this.src)">
+              <div style="font-size:0.72rem; color:#2d5a27; font-weight:600;">2. 泡泡紙相</div>
             </div>
           ` : ''}
         </div>
@@ -986,53 +1044,22 @@ function renderAdminOrdersList() {
         </select>
         <input type="text" id="sf_${o._row}" value="${o.sfTrackingNo || ''}" placeholder="輸入順豐運單號" style="padding:6px; border-radius:6px; border:1px solid #ccc;">
         <label class="btn-primary btn-sm" style="cursor:pointer;">
-          📷 拍照包網相
-          <input type="file" accept="image/*" capture="environment" class="hidden" onchange="uploadPackedPhoto(this, ${o._row}, '${o.orderId}')">
+          📷 1.入盒相
+          <input type="file" accept="image/*" capture="environment" class="hidden" onchange="uploadPackedPhoto(this, ${o._row}, '${o.orderId}', 'Packed_Box')">
         </label>
-        <label class="btn-outline btn-sm" style="cursor:pointer;">
-          🖼️ 相簿包網相
-          <input type="file" accept="image/*" class="hidden" onchange="uploadPackedPhoto(this, ${o._row}, '${o.orderId}')">
+        <label class="btn-primary btn-sm" style="cursor:pointer;">
+          🫧 2.泡泡紙相
+          <input type="file" accept="image/*" capture="environment" class="hidden" onchange="uploadPackedPhoto(this, ${o._row}, '${o.orderId}', 'Packed_Bubble')">
         </label>
         <button class="btn-primary btn-sm" onclick="saveOrderRow(${o._row})">更新訂單</button>
         <button class="btn-outline btn-sm" style="color:#b8332a; border-color:#b8332a;" onclick="deleteOrder(${o._row}, '${o.orderId}')">🗑️ 刪除</button>
       </div>
     </div>
-  `).join('') || '<p class="sub-text">此篩選條件下暫無訂單</p>';
+  `;
+  }).join('') || '<p class="sub-text">此篩選條件下暫無訂單</p>';
 
-  box.innerHTML = filterBarHtml + cardsHtml;
-}
 
-async function uploadPackedPhoto(input, rowIdx, orderId) {
-  const file = input.files[0];
-  if (!file) return;
-  const labelBox = input.parentElement;
-  const origText = labelBox.childNodes[0].textContent;
-  labelBox.childNodes[0].textContent = '⏳ 上載中... ';
-
-  try {
-    // 包網實拍相片自動加上 @everymore_group 浮水印
-    const b64 = await compressImageFile(file, 1000, true);
-    const data = await postToApi({
-      type: 'upload_tree_photo',
-      sheetName: 'Orders',
-      rowIndex: rowIdx,
-      colIndex: 14,
-      treeId: orderId,
-      slotKey: 'Packed',
-      mimeType: 'image/jpeg',
-      base64Data: b64,
-      adminName: currentAdmin ? currentAdmin.name : 'Admin'
-    });
-    if (data.ok) {
-      alert('✅ 包網實拍相片已上傳！客人現在可以在查詢訂單看到。');
-      loadAdminOrders();
-    }
-  } finally {
-    labelBox.childNodes[0].textContent = origText;
-  }
-}
-
-async function uploadPackedPhoto(input, rowIdx, orderId) {
+async function uploadPackedPhoto(input, rowIdx, orderId, slotKey = 'Packed_Box') {
   const file = input.files[0];
   if (!file) return;
   const labelBox = input.parentElement;
@@ -1047,19 +1074,21 @@ async function uploadPackedPhoto(input, rowIdx, orderId) {
       rowIndex: rowIdx,
       colIndex: 14,
       treeId: orderId,
-      slotKey: 'Packed',
+      slotKey: slotKey,
       mimeType: 'image/jpeg',
       base64Data: b64,
       adminName: currentAdmin ? currentAdmin.name : 'Admin'
     });
     if (data.ok) {
-      alert('✅ 包網實拍相片已上傳！客人現在可以在查詢訂單看到。');
+      const labelName = slotKey === 'Packed_Bubble' ? '2. 泡泡紙保護相' : '1. 禮盒入盒相';
+      alert(`✅「${labelName}」已成功上傳！客人現在可以在查詢訂單看到。`);
       loadAdminOrders();
     }
   } finally {
     labelBox.childNodes[0].textContent = origText;
   }
 }
+
 
 async function deleteOrder(rowIdx, orderId) {
   if (!confirm(`⚠️ 確定要刪除訂單「${orderId}」嗎？\n\n此動作會同時刪除訂單紀錄及 Google Drive 內的相關相片！`)) {
@@ -1131,8 +1160,12 @@ function renderAdminSettingsForm() {
   const qrSlots = [
     { key: 'PayMe_QR_URL', label: 'PayMe 收款碼', url: appSettings.PayMe_QR_URL },
     { key: 'FPS_QR_URL', label: '轉數快 FPS 收款碼', url: appSettings.FPS_QR_URL },
-    { key: 'AlipayHK_QR_URL', label: 'AlipayHK 收款碼', url: appSettings.AlipayHK_QR_URL }
+    { key: 'AlipayHK_QR_URL', label: 'AlipayHK 收款碼', url: appSettings.AlipayHK_QR_URL },
+    { key: 'GiftBox_Photo_URL', label: '🎁 附送禮盒實拍', url: appSettings.GiftBox_Photo_URL },
+    { key: 'Light_Warm_URL', label: '✨ 暖黃光燈飾圖', url: appSettings.Light_Warm_URL },
+    { key: 'Light_Rainbow_URL', label: '🌈 夢幻幻彩燈飾圖', url: appSettings.Light_Rainbow_URL }
   ];
+
 
   document.getElementById('adminSettingsForm').innerHTML = `
     <h3>網站內容與分類設定（儲存後即時生效）</h3>

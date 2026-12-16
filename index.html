@@ -260,15 +260,27 @@
               <option value="AlipayHK">AlipayHK 香港支付寶</option>
             </select>
           </div>
+          <!-- 免費附送禮盒預覽區 -->
+          <div id="giftBoxPreviewBox" class="payment-info-box hidden" style="background:#fbf6ee; border-color:#e5c384; margin-bottom:14px;">
+            <strong style="color:#234721;">🎁 每棵聖誕樹均免費附送專屬包裝禮盒</strong>
+            <img id="giftBoxPreviewImg" src="" alt="附送禮盒" style="max-height:160px; border-radius:8px; margin-top:8px; cursor:zoom-in;" onclick="openZoomLightbox(this.src)">
+          </div>
+
           <div class="form-group">
             <label>✨ 附送 LED 燈飾選擇（每棵均免費附送一組）*</label>
-            <select id="custNote" required>
+            <select id="custNote" onchange="updateLightPreview()" required>
               <option value="燈飾：暖黃光">✨ 暖黃光（溫暖溫馨聖誕氛圍）</option>
               <option value="燈飾：夢幻幻彩">🌈 夢幻幻彩（繽紛節日閃爍感）</option>
               <option value="燈飾：不需要燈飾">🌲 不需要燈飾（保留純粹毛冷質感）</option>
             </select>
+            <!-- 燈飾效果即時參考圖 -->
+            <div id="lightPreviewBox" class="hidden" style="margin-top:8px; background:#fff; padding:8px; border-radius:8px; border:1px solid #eadfce; text-align:center;">
+              <img id="lightPreviewImg" src="" alt="燈飾參考圖" style="max-height:160px; border-radius:6px; cursor:zoom-in;" onclick="openZoomLightbox(this.src)">
+              <div id="lightPreviewCaption" style="font-size:0.78rem; color:#6e6a66; margin-top:4px;"></div>
+            </div>
             <div style="font-size:0.78rem; color:#6e6a66; margin-top:4px;">💡 如一次認領超過一棵聖誕樹，預設全部配搭同一款燈光。</div>
           </div>
+
 
           <button type="submit" id="submitOrderBtn" class="btn-primary full-width">確認認領並前往付款 →</button>
         </form>
