@@ -82,12 +82,12 @@ function applySettings() {
 function renderVideoGallery(rawUrls) {
   const urls = String(rawUrls).split(',').map(s => s.trim()).filter(Boolean);
   const cardsHtml = urls.map(u => {
-    // 1. 自動辨識 Instagram Reels 或貼文網址
+    // 1. 自動辨識 Instagram Reels 或貼文網址（加上完整直度播放器參數）
     const igMatch = u.match(/instagram\.com\/(reel|reels|p)\/([A-Za-z0-9_-]+)/);
     if (igMatch) {
       const postType = igMatch[1] === 'reels' ? 'reel' : igMatch[1];
-      const embedSrc = 'https://www.' + 'instagram.com' + '/' + postType + '/' + igMatch[2] + '/embed/';
-      return `<div class="ig-reel-card"><iframe src="${embedSrc}" scrolling="no" allowtransparency="true" allowfullscreen></iframe></div>`;
+      const embedSrc = 'https://www.' + 'instagram.com' + '/' + postType + '/' + igMatch[2] + '/embed/?cr=1&v=14&wp=540';
+      return `<div class="ig-reel-card"><iframe src="${embedSrc}" frameborder="0" scrolling="no" allowtransparency="true" allowfullscreen="true"></iframe></div>`;
     }
     // 2. 自動辨識 YouTube 影片網址
     const ytMatch = u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([^&?]+)/);
@@ -988,9 +988,15 @@ function renderAdminSettingsForm() {
 
   const tailFields = [
     ['IG_URL', 'Instagram 專頁連結'],
-    ['PayMe_Info', 'PayMe 收款說明'],
-    ['FPS_Info', '轉數快 FPS 收款說明'],
+    ['PayMe_Info', 'PayMe 收款說明（電話/連結）'],
+    ['FPS_Info', '轉數快 FPS 收款說明（識別碼/電話）'],
     ['AlipayHK_Info', 'AlipayHK 收款說明']
+  ];
+
+  const qrSlots = [
+    { key: 'PayMe_QR_URL', label: 'PayMe 收款碼', url: appSettings.PayMe_QR_URL },
+    { key: 'FPS_QR_URL', label: '轉數快 FPS 收款碼', url: appSettings.FPS_QR_URL },
+    { key: 'AlipayHK_QR_URL', label: 'AlipayHK 收款碼', url: appSettings.AlipayHK_QR_URL }
   ];
 
   document.getElementById('adminSettingsForm').innerHTML = `
@@ -1025,6 +1031,22 @@ function renderAdminSettingsForm() {
       </div>
     `).join('')}
 
+    <div style="background:#f4f7f3; border:1px solid #d5e3d2; padding:14px; border-radius:10px; margin-bottom:16px;">
+      <strong style="color:#234721;">💳 收款二維碼 QR Code（客人結帳時自動顯示）</strong>
+      <div class="photo-slots-grid" style="margin-top:10px; margin-bottom:0;">
+        ${qrSlots.map(q => `
+          <div class="photo-slot" style="background:#fff;">
+            ${q.url ? `<img src="${q.url}" style="object-fit:contain;">` : '<div style="height:90px;line-height:90px;color:#aaa;">未上載</div>'}
+            <div style="margin-bottom:6px;"><strong>${q.label}</strong></div>
+            <label class="btn-outline btn-sm" style="cursor:pointer; display:block; font-size:0.78rem;">
+              📤 上載 / 更換 QR
+              <input type="file" accept="image/*" class="hidden" onchange="uploadQrPhoto(this, '${q.key}')">
+            </label>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
     <button class="btn-primary full-width" onclick="saveAdminSettings()">儲存網站設定</button>
   `;
 }
@@ -1037,7 +1059,7 @@ async function uploadQrPhoto(input, settingKey) {
   slotBox.innerHTML = '<div style="padding:30px 0;color:#2d5a27;font-weight:bold;">⏳ 上載 QR Code 中...</div>';
 
   try {
-    const b64 = await compressImageFile(file, 800);
+    const b64 = await compressImageFile(file, 800, false);
     const data = await postToApi({
       type: 'upload_tree_photo',
       treeId: 'PAYMENT_QRS',
