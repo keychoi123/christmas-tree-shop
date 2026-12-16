@@ -699,7 +699,6 @@ ${(() => {
     </div>
   `;
 })()}
-</strong><img src="${o.packedPhotoUrl}" class="packed-photo-preview" style="cursor:zoom-in;" onclick="openZoomLightbox(this.src)"></div>` : '<p class="sub-text" style="margin-top:10px;">包裝完成後，包網實拍相片將會顯示於此處。</p>'}
   `;
 }
 
@@ -1057,6 +1056,8 @@ function renderAdminOrdersList() {
     </div>
   `;
   }).join('') || '<p class="sub-text">此篩選條件下暫無訂單</p>';
+  box.innerHTML = filterBarHtml + cardsHtml;
+}
 
 
 async function uploadPackedPhoto(input, rowIdx, orderId, slotKey = 'Packed_Box') {
