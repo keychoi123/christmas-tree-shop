@@ -458,7 +458,7 @@ function renderPaymentInfo(methodOverride) {
   `;
 }
 
-function compressImageFile(file, maxWidth = 1000) {
+function compressImageFile(file, maxWidth = 1000, addWatermark = true) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = e => {
@@ -467,8 +467,30 @@ function compressImageFile(file, maxWidth = 1000) {
         const canvas = document.createElement('canvas');
         let w = img.width, h = img.height;
         if (w > maxWidth) { h = Math.round(h * (maxWidth / w)); w = maxWidth; }
-        canvas.width = w; canvas.height = h;
-        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+
+        // 自動加上 @everymore_group 品牌浮水印
+        if (addWatermark) {
+          const fontSize = Math.max(16, Math.round(w * 0.026));
+          ctx.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'bottom';
+          const padX = Math.round(w * 0.03);
+          const padY = Math.round(h * 0.025);
+
+          // 柔和深色陰影（確保在淺色或雪白毛冷背景上依然清晰可見）
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+          ctx.shadowBlur = 6;
+          ctx.shadowOffsetX = 1;
+          ctx.shadowOffsetY = 1;
+
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+          ctx.fillText('@everymore_group', w - padX, h - padY);
+        }
+
         const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
         resolve(dataUrl.split(',')[1]);
       };
