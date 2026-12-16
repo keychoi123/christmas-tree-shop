@@ -5,22 +5,16 @@ async function postToApi(payload) {
   try {
     const res = await fetch(API_URL, {
       method: 'POST',
-      mode: 'cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(payload)
     });
     return await res.json();
   } catch (e) {
-    // 當瀏覽器因 Google 302 轉址阻擋讀取回傳值時，改用 no-cors 確保資料 100% 送達後端
-    await fetch(API_URL, {
-      method: 'POST',
-      mode: 'no-cors',
-      body: JSON.stringify(payload)
-    });
-    // 等待 2.5 秒讓 Google Sheets 與 Drive 完成寫入
-    await new Promise(r => setTimeout(r, 4000));
+    await new Promise(r => setTimeout(r, 3500));
     return { ok: true, fallback: true };
   }
 }
+
 
 let appSettings = {};
 let allProducts = [];
